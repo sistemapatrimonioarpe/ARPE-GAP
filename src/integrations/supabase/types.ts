@@ -27,6 +27,7 @@ export type Database = {
           updated_at: string
           usuario: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           descricao?: string | null
@@ -35,7 +36,7 @@ export type Database = {
           nome: string
           setor_id?: string | null
           tombamento: string
-          tombamento_normalizado?: string | null
+          tombamento_normalizado?: never
           updated_at?: string
           usuario?: string | null
         }
@@ -47,7 +48,7 @@ export type Database = {
           nome?: string
           setor_id?: string | null
           tombamento?: string
-          tombamento_normalizado?: string | null
+          tombamento_normalizado?: never
           updated_at?: string
           usuario?: string | null
         }
@@ -70,6 +71,7 @@ export type Database = {
           id: string
           usuario_email: string | null
         }
+        ComputedFields: never
         Insert: {
           acao: string
           created_at?: string
@@ -104,6 +106,7 @@ export type Database = {
           inventario_id: string
           transferido: boolean
         }
+        ComputedFields: never
         Insert: {
           conferido_em?: string
           equipamento_id: string
@@ -143,6 +146,7 @@ export type Database = {
           iniciado_em: string
           setor_id: string
         }
+        ComputedFields: never
         Insert: {
           criado_por?: string | null
           finalizado_em?: string | null
@@ -175,6 +179,7 @@ export type Database = {
           login: string
           nome: string
         }
+        ComputedFields: never
         Insert: {
           ativo?: boolean
           created_at?: string
@@ -199,6 +204,7 @@ export type Database = {
           responsavel: string | null
           sigla: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -221,6 +227,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -238,7 +245,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      existe_admin: { Args: never; Returns: boolean }
+      existe_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

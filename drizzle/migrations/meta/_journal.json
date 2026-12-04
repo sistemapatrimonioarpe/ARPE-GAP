@@ -8,6 +8,13 @@
       "when": 1795537415368,
       "tag": "0000_restrict_rls_active_users",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796403711204,
+      "tag": "0001_grant_has_role_authenticated",
+      "breakpoints": true
     }
   ]
 }
