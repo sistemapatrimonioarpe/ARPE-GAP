@@ -7,3 +7,5 @@
 - [ ] Gráfico por setor clicável, siglas completas e rolagem horizontal
 - [ ] Página do setor com equipamentos, busca, filtros e início de inventário
 - [ ] Testes e conferência do fluxo do gráfico ao setor
+- [ ] Substituir Por estado por Movimentação com períodos, indicadores e lista ao vivo
+- [ ] Verificar colunas, atualização ao vivo e ficha de equipamento
