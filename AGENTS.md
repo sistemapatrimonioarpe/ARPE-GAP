@@ -5,3 +5,4 @@
 - Admin user management (create/edit/reset password) runs in createServerFn handlers in src/lib/usuarios.functions.ts using the service client after checking the caller's admin row — never service keys in the browser; Edge Functions are not used.
 - Login is username-based: username maps to a synthetic `<login>@arpe.local` email; profiles live in `perfis`, roles in `user_roles` (never on the profile).
 - Barcode scanning goes through src/lib/barcode.ts (native BarcodeDetector, then zxing fallback); lookups use the generated `tombamento_normalizado` column.
+- Render the sector map as an auto-height responsive tile grid rather than proportional rectangles, so low-count sectors retain readable names and quantities.
