@@ -140,26 +140,32 @@ export type Database = {
       }
       inventarios: {
         Row: {
+          created_at: string | null
           criado_por: string | null
           finalizado_em: string | null
           id: string
           iniciado_em: string
           setor_id: string
+          status: string | null
         }
         ComputedFields: never
         Insert: {
+          created_at?: string | null
           criado_por?: string | null
           finalizado_em?: string | null
           id?: string
           iniciado_em?: string
           setor_id: string
+          status?: string | null
         }
         Update: {
+          created_at?: string | null
           criado_por?: string | null
           finalizado_em?: string | null
           id?: string
           iniciado_em?: string
           setor_id?: string
+          status?: string | null
         }
         Relationships: [
           {
