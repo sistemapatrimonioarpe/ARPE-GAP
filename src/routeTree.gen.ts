@@ -19,6 +19,7 @@ import { Route as AuthenticatedSetoresRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedUsuariosRouteImport } from './routes/_authenticated/usuarios'
 import { Route as AuthenticatedInventarioIndexRouteImport } from './routes/_authenticated/inventario.index'
 import { Route as AuthenticatedInventarioIdRouteImport } from './routes/_authenticated/inventario.$id'
+import { Route as AuthenticatedSetoresIdRouteImport } from './routes/_authenticated/setores_.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -72,6 +73,11 @@ const AuthenticatedInventarioIdRoute =
     path: '/inventario/$id',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedSetoresIdRoute = AuthenticatedSetoresIdRouteImport.update({
+  id: '/setores_/$id',
+  path: '/setores/$id',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/setores': typeof AuthenticatedSetoresRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/inventario/$id': typeof AuthenticatedInventarioIdRoute
+  '/setores/$id': typeof AuthenticatedSetoresIdRoute
   '/inventario/': typeof AuthenticatedInventarioIndexRoute
 }
 export interface FileRoutesByTo {
@@ -93,6 +100,7 @@ export interface FileRoutesByTo {
   '/setores': typeof AuthenticatedSetoresRoute
   '/usuarios': typeof AuthenticatedUsuariosRoute
   '/inventario/$id': typeof AuthenticatedInventarioIdRoute
+  '/setores/$id': typeof AuthenticatedSetoresIdRoute
   '/inventario': typeof AuthenticatedInventarioIndexRoute
 }
 export interface FileRoutesById {
@@ -106,6 +114,7 @@ export interface FileRoutesById {
   '/_authenticated/setores': typeof AuthenticatedSetoresRoute
   '/_authenticated/usuarios': typeof AuthenticatedUsuariosRoute
   '/_authenticated/inventario/$id': typeof AuthenticatedInventarioIdRoute
+  '/_authenticated/setores_/$id': typeof AuthenticatedSetoresIdRoute
   '/_authenticated/inventario/': typeof AuthenticatedInventarioIndexRoute
 }
 export interface FileRouteTypes {
@@ -119,6 +128,7 @@ export interface FileRouteTypes {
     | '/setores'
     | '/usuarios'
     | '/inventario/$id'
+    | '/setores/$id'
     | '/inventario/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -130,6 +140,7 @@ export interface FileRouteTypes {
     | '/setores'
     | '/usuarios'
     | '/inventario/$id'
+    | '/setores/$id'
     | '/inventario'
   id:
     | '__root__'
@@ -142,6 +153,7 @@ export interface FileRouteTypes {
     | '/_authenticated/setores'
     | '/_authenticated/usuarios'
     | '/_authenticated/inventario/$id'
+    | '/_authenticated/setores_/$id'
     | '/_authenticated/inventario/'
   fileRoutesById: FileRoutesById
 }
@@ -223,6 +235,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedInventarioIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/setores_/$id': {
+      id: '/_authenticated/setores_/$id'
+      path: '/setores/$id'
+      fullPath: '/setores/$id'
+      preLoaderRoute: typeof AuthenticatedSetoresIdRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
@@ -233,6 +252,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedSetoresRoute: typeof AuthenticatedSetoresRoute
   AuthenticatedUsuariosRoute: typeof AuthenticatedUsuariosRoute
   AuthenticatedInventarioIdRoute: typeof AuthenticatedInventarioIdRoute
+  AuthenticatedSetoresIdRoute: typeof AuthenticatedSetoresIdRoute
   AuthenticatedInventarioIndexRoute: typeof AuthenticatedInventarioIndexRoute
 }
 
@@ -243,6 +263,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedSetoresRoute: AuthenticatedSetoresRoute,
   AuthenticatedUsuariosRoute: AuthenticatedUsuariosRoute,
   AuthenticatedInventarioIdRoute: AuthenticatedInventarioIdRoute,
+  AuthenticatedSetoresIdRoute: AuthenticatedSetoresIdRoute,
   AuthenticatedInventarioIndexRoute: AuthenticatedInventarioIndexRoute,
 }
 

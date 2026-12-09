@@ -5,9 +5,11 @@ import { PolarAngleAxis, RadialBar, RadialBarChart, Bar, BarChart, CartesianGrid
 import { Building2, ClipboardCheck, Package } from "lucide-react";
 import { db, fetchAll, fmtDate, useRealtime, type Equipamento, type Historico, type Inventario, type InventarioItem, type Setor } from "@/lib/patrimonio";
 import { ErrorBox, Loading, PageHeader } from "@/components/ui-kit";
+import { sectorChartData } from "@/lib/setores";
+import { SectorEquipmentChart } from "@/components/SectorEquipmentChart";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Painel — Controle de Patrimônio" }, { name: "description", content: "Resumo do patrimônio por setor, tipo e estado." }] }),
+  head: () => ({ meta: [{ title: "Painel — Controle de Patrimônio" }, { name: "description", content: "Resumo do patrimônio por setor, tipo e estado." }, { property: "og:title", content: "Painel — Controle de Patrimônio" }, { property: "og:description", content: "Resumo do patrimônio por setor, tipo e estado." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Dashboard,
 });
 
@@ -32,9 +34,8 @@ function Dashboard() {
 
   const charts = useMemo(() => {
     if (!q.data) return null;
-    const { eq, se } = q.data;
-    const porSetor = se.map((s) => ({ nome: s.sigla || s.nome, qtd: eq.filter((e) => e.setor_id === s.id).length }))
-      .sort((a, b) => b.qtd - a.qtd).slice(0, 12);
+    const { eq, se, itens } = q.data;
+    const porSetor = sectorChartData(se, eq);
     const group = (k: (e: Equipamento) => string) => {
       const m = new Map<string, number>();
       eq.forEach((e) => m.set(k(e), (m.get(k(e)) ?? 0) + 1));
@@ -46,7 +47,7 @@ function Dashboard() {
     const andamento = abertos.map((i) => {
       const s = se.find((x) => x.id === i.setor_id);
       const total = eq.filter((e) => e.setor_id === i.setor_id).length;
-      const feitos = Math.min(total, q.data!.itens.filter((it) => it.inventario_id === i.id).length);
+      const feitos = Math.min(total, itens.filter((it) => it.inventario_id === i.id).length);
       return { nome: s?.sigla || s?.nome || "—", conferidos: feitos, pendentes: Math.max(0, total - feitos), total };
     }).sort((a, b) => b.total - a.total);
     const tot = andamento.reduce((a, x) => a + x.total, 0);
@@ -69,20 +70,14 @@ function Dashboard() {
         <Stat icon={ClipboardCheck} label="Inventários em andamento" value={inv.filter((i) => !i.finalizado_em).length} />
       </div>
 
-      <Progresso data={charts!} />
+      <Progresso data={charts} />
 
       <div className="mt-6 grid gap-4 lg:grid-cols-2">
         <Panel title="Equipamentos por setor" className="lg:col-span-2">
-          <ResponsiveContainer width="100%" height={280}>
-            <BarChart data={charts!.porSetor}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
-              <XAxis dataKey="nome" fontSize={12} /><YAxis allowDecimals={false} fontSize={12} /><Tooltip />
-              <Bar dataKey="qtd" name="Quantidade" fill="var(--chart-1)" radius={[6, 6, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <SectorEquipmentChart data={charts.porSetor} />
         </Panel>
-        <Donut title="Por tipo" data={charts!.tipo} />
-        <Donut title="Por estado" data={charts!.estado} />
+        <Donut title="Por tipo" data={charts.tipo} />
+        <Donut title="Por estado" data={charts.estado} />
       </div>
 
       <Panel title="Últimos movimentos" className="mt-6">

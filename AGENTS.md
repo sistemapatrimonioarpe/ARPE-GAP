@@ -6,3 +6,4 @@
 - Login is username-based: username maps to a synthetic `<login>@arpe.local` email; profiles live in `perfis`, roles in `user_roles` (never on the profile).
 - Barcode scanning goes through src/lib/barcode.ts (native BarcodeDetector, then zxing fallback); lookups use the generated `tombamento_normalizado` column.
 - Render the sector map as an auto-height responsive tile grid rather than proportional rectangles, so low-count sectors retain readable names and quantities.
+- Sector charts share SectorEquipmentChart and sectorChartData; detail pages use setores_.$id to avoid nesting under the sector list without an Outlet.

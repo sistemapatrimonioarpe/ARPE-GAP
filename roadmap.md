@@ -4,3 +4,6 @@
 - [x] Mapa geral
 - [x] Novo leitor de código de barras (leitor nativo/zxing, quadro inteiro, zoom, lanterna, foto da etiqueta, busca normalizada)
 - [x] Leitura central, pistola global, painel de diagnóstico, foco/nitidez, OCR do número impresso
+- [ ] Gráfico por setor clicável, siglas completas e rolagem horizontal
+- [ ] Página do setor com equipamentos, busca, filtros e início de inventário
+- [ ] Testes e conferência do fluxo do gráfico ao setor
