@@ -26,7 +26,8 @@ function Dashboard() {
         fetchAll<Setor>("setores", "nome"),
         fetchAll<Inventario>("inventarios"),
         fetchAll<InventarioItem>("inventario_itens", "conferido_em"),
-        db.from("historico").select("*").order("created_at", { ascending: false }).limit(15),
+        // 🔧 Busca 30 para ter headroom na deduplicação abaixo
+        db.from("historico").select("*").order("created_at", { ascending: false }).limit(30),
       ]);
       if (hist.error) throw hist.error;
       return { eq, se, inv, itens, hist: hist.data as Historico[] };
@@ -57,15 +58,38 @@ function Dashboard() {
     return { andamento, geral, conf, tot, porSetor, tipo: group((e) => e.nome) };
   }, [q.data]);
 
+  const ultimosMovimentos = useMemo(() => {
+    if (!q.data) return [];
+    const out: Historico[] = [];
+    for (const h of q.data.hist) {
+      const prev = out[out.length - 1];
+      if (prev) {
+        const sameEvent =
+          prev.equipamento_id === h.equipamento_id &&
+          prev.acao === h.acao &&
+          (prev.detalhes ?? "") === (h.detalhes ?? "");
+        if (sameEvent) {
+          const dt = Math.abs(Date.parse(h.created_at ?? "") - Date.parse(prev.created_at ?? ""));
+          if (Number.isFinite(dt) && dt < 60_000) continue; // colapsa dentro de 1 min
+        }
+      }
+      out.push(h);
+      if (out.length >= 15) break;
+    }
+    return out;
+  }, [q.data]);
+
   if (q.error) return <ErrorBox error={q.error} />;
   if (!q.data || !charts) return <Loading />;
-  const { eq, se, inv, hist } = q.data;
+  const { eq, se, inv } = q.data;
   const eqName = new Map(eq.map((e) => [e.id, `${e.tombamento} · ${e.nome}`]));
 
   return (
-    <div>
+    // 🔧 max-w-7xl + mx-auto + px-4: contém o zoom-out e mantém o conteúdo centrado
+    <div className="mx-auto w-full max-w-7xl space-y-6 px-4">
       <PageHeader title="Painel" subtitle="Visão geral do patrimônio" />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <Stat icon={Package} label="Equipamentos" value={eq.length} />
         <Stat icon={Building2} label="Setores" value={se.length} />
         <Stat icon={ClipboardCheck} label="Inventários em andamento" value={inv.filter((i) => !i.finalizado_em).length} />
@@ -73,55 +97,63 @@ function Dashboard() {
 
       <Progresso data={charts} />
 
-      <div className="mt-6 grid gap-4 lg:grid-cols-2">
-        <Panel title="Equipamentos por setor" className="lg:col-span-2">
+      {/* 🔧 min-w-0 nos filhos do grid: evita que gráficos forcem expansão da track */}
+      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
+        <Panel title="Equipamentos por setor" className="min-w-0 lg:col-span-2">
           <SectorEquipmentChart data={charts.porSetor} />
         </Panel>
-        <Donut title="Por tipo" data={charts.tipo} />
-        <MovementCard equipamentos={eq} setores={se} inventarios={inv} />
+        <div className="min-w-0">
+          <Donut title="Por tipo" data={charts.tipo} />
+        </div>
+        <div className="min-w-0">
+          <MovementCard equipamentos={eq} setores={se} inventarios={inv} />
+        </div>
       </div>
-
-      <Panel title="Últimos movimentos" className="mt-6">
-        {hist.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum movimento ainda.</p> : (
-          <ul className="divide-y">
-            {hist.map((h) => (
-              <li key={h.id} className="py-3 text-sm">
-                <div className="flex justify-between gap-2"><span className="font-medium">{h.acao}</span><span className="shrink-0 text-xs text-muted-foreground">{fmtDate(h.created_at)}</span></div>
-                <div className="text-muted-foreground">{h.equipamento_id ? eqName.get(h.equipamento_id) : ""} {h.detalhes && `— ${h.detalhes}`}</div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
     </div>
   );
 }
 
 function Stat({ icon: Icon, label, value }: { icon: any; label: string; value: number }) {
   return (
-    <div className="flex items-center gap-4 rounded-2xl border bg-card p-5">
-      <div className="grid h-12 w-12 place-items-center rounded-xl bg-accent text-accent-foreground"><Icon /></div>
-      <div><div className="text-3xl font-semibold tabular-nums">{value}</div><div className="text-sm text-muted-foreground">{label}</div></div>
+    <div className="flex min-w-0 items-center gap-4 rounded-2xl border bg-card p-5">
+      <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
+        <Icon />
+      </div>
+      <div className="min-w-0">
+        <div className="text-3xl font-semibold tabular-nums">{value}</div>
+        <div className="truncate text-sm text-muted-foreground">{label}</div>
+      </div>
     </div>
   );
 }
 
 function Panel({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
-  return <section className={`rounded-2xl border bg-card p-5 ${className}`}><h2 className="mb-4 font-semibold">{title}</h2>{children}</section>;
+  return (
+    <section className={`min-w-0 rounded-2xl border bg-card p-5 ${className}`}>
+      <h2 className="mb-4 font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
 }
 
 function Donut({ title, data }: { title: string; data: { name: string; value: number }[] }) {
   return (
     <Panel title={title}>
-      {data.length === 0 ? <p className="text-sm text-muted-foreground">Sem dados.</p> : (
-        <ResponsiveContainer width="100%" height={260}>
-          <PieChart>
-            <Pie data={data} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={2}>
-              {data.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-            </Pie>
-            <Tooltip /><Legend wrapperStyle={{ fontSize: 12 }} />
-          </PieChart>
-        </ResponsiveContainer>
+      {data.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Sem dados.</p>
+      ) : (
+        // 🔧 h-[260px] + w-full + min-w-0: altura responsiva, largura contida
+        <div className="h-[260px] w-full min-w-0">
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie data={data} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={2}>
+                {data.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+              </Pie>
+              <Tooltip />
+              <Legend wrapperStyle={{ fontSize: 12 }} />
+            </PieChart>
+          </ResponsiveContainer>
+        </div>
       )}
     </Panel>
   );
@@ -129,10 +161,11 @@ function Donut({ title, data }: { title: string; data: { name: string; value: nu
 
 function Progresso({ data }: { data: { andamento: { nome: string; conferidos: number; pendentes: number; total: number }[]; geral: number; conf: number; tot: number } }) {
   return (
-    <section className="mt-6 grid gap-4 rounded-2xl border bg-card p-5 lg:grid-cols-[260px_1fr]">
-      <div className="flex flex-col items-center justify-center">
+    // 🔧 min-w-0 no section e em cada filho do grid lg
+    <section className="grid min-w-0 gap-4 rounded-2xl border bg-card p-5 lg:grid-cols-[240px_1fr]">
+      <div className="flex min-w-0 flex-col items-center justify-center">
         <h2 className="mb-2 self-start font-semibold">Andamento do inventário</h2>
-        <div className="relative h-52 w-52">
+        <div className="relative h-48 w-48 max-w-full">
           <ResponsiveContainer width="100%" height="100%">
             <RadialBarChart innerRadius="72%" outerRadius="100%" data={[{ v: data.geral }]} startAngle={90} endAngle={-270}>
               <PolarAngleAxis type="number" domain={[0, 100]} tick={false} />
@@ -140,24 +173,32 @@ function Progresso({ data }: { data: { andamento: { nome: string; conferidos: nu
             </RadialBarChart>
           </ResponsiveContainer>
           <div className="absolute inset-0 grid place-items-center text-center">
-            <div><div className="text-4xl font-semibold tabular-nums">{data.geral}%</div><div className="text-xs text-muted-foreground">{data.conf} de {data.tot} conferidos</div></div>
+            <div>
+              <div className="text-4xl font-semibold tabular-nums">{data.geral}%</div>
+              <div className="text-xs text-muted-foreground">{data.conf} de {data.tot} conferidos</div>
+            </div>
           </div>
         </div>
       </div>
-      <div>
+      <div className="min-w-0">
         <h3 className="mb-3 text-sm font-medium text-muted-foreground">Por setor em andamento</h3>
-        {data.andamento.length === 0 ? <p className="text-sm text-muted-foreground">Nenhum inventário em andamento no momento.</p> : (
-          <ResponsiveContainer width="100%" height={Math.max(160, data.andamento.length * 44)}>
-            <BarChart data={data.andamento} layout="vertical" margin={{ left: 8, right: 16 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
-              <XAxis type="number" allowDecimals={false} fontSize={12} />
-              <YAxis type="category" dataKey="nome" width={90} fontSize={12} />
-              <Tooltip cursor={{ fill: "var(--muted)" }} />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Bar dataKey="conferidos" name="Conferidos" stackId="a" fill="var(--success)" radius={[6, 0, 0, 6]} />
-              <Bar dataKey="pendentes" name="Pendentes" stackId="a" fill="var(--chart-1)" radius={[0, 6, 6, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+        {data.andamento.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nenhum inventário em andamento no momento.</p>
+        ) : (
+          // 🔧 h dinâmico via style + min-w-0 no wrapper
+          <div className="w-full min-w-0" style={{ height: Math.max(160, data.andamento.length * 44) }}>
+            <ResponsiveContainer width="100%" height="100%">
+              <BarChart data={data.andamento} layout="vertical" margin={{ left: 4, right: 12 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" horizontal={false} />
+                <XAxis type="number" allowDecimals={false} fontSize={11} />
+                <YAxis type="category" dataKey="nome" width={80} fontSize={11} />
+                <Tooltip cursor={{ fill: "var(--muted)" }} />
+                <Legend wrapperStyle={{ fontSize: 12 }} />
+                <Bar dataKey="conferidos" name="Conferidos" stackId="a" fill="var(--success)" radius={[6, 0, 0, 6]} />
+                <Bar dataKey="pendentes" name="Pendentes" stackId="a" fill="var(--chart-1)" radius={[0, 6, 6, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          </div>
         )}
       </div>
     </section>

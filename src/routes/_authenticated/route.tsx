@@ -69,7 +69,7 @@ function Layout() {
           {isAdmin && (
             <Link to="/usuarios" className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition-colors hover:bg-sidebar-accent"
               activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground font-medium" }}>
-              <Users size={18} />Cadastrar usuário do sistema
+              <Users size={18} />Usuários
             </Link>
           )}
         </nav>
