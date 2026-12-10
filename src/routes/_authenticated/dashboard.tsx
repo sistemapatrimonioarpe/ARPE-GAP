@@ -10,7 +10,7 @@ import { SectorEquipmentChart } from "@/components/SectorEquipmentChart";
 import { MovementCard } from "@/components/MovementCard";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Painel — Controle de Patrimônio" }, { name: "description", content: "Resumo do patrimônio por setor, tipo e estado." }, { property: "og:title", content: "Painel — Controle de Patrimônio" }, { property: "og:description", content: "Resumo do patrimônio por setor, tipo e estado." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Painel — Controle de Patrimônio" }, { name: "description", content: "Resumo do patrimônio por setor, tipo e estado." }] }),
   component: Dashboard,
 });
 
@@ -26,7 +26,6 @@ function Dashboard() {
         fetchAll<Setor>("setores", "nome"),
         fetchAll<Inventario>("inventarios"),
         fetchAll<InventarioItem>("inventario_itens", "conferido_em"),
-        // 🔧 Busca 30 para ter headroom na deduplicação abaixo
         db.from("historico").select("*").order("created_at", { ascending: false }).limit(30),
       ]);
       if (hist.error) throw hist.error;
@@ -64,13 +63,10 @@ function Dashboard() {
     for (const h of q.data.hist) {
       const prev = out[out.length - 1];
       if (prev) {
-        const sameEvent =
-          prev.equipamento_id === h.equipamento_id &&
-          prev.acao === h.acao &&
-          (prev.detalhes ?? "") === (h.detalhes ?? "");
+        const sameEvent = prev.equipamento_id === h.equipamento_id && prev.acao === h.acao && (prev.detalhes ?? "") === (h.detalhes ?? "");
         if (sameEvent) {
           const dt = Math.abs(Date.parse(h.created_at ?? "") - Date.parse(prev.created_at ?? ""));
-          if (Number.isFinite(dt) && dt < 60_000) continue; // colapsa dentro de 1 min
+          if (Number.isFinite(dt) && dt < 60_000) continue;
         }
       }
       out.push(h);
@@ -85,8 +81,8 @@ function Dashboard() {
   const eqName = new Map(eq.map((e) => [e.id, `${e.tombamento} · ${e.nome}`]));
 
   return (
-    // 🔧 max-w-7xl + mx-auto + px-4: contém o zoom-out e mantém o conteúdo centrado
-    <div className="mx-auto w-full max-w-7xl space-y-6 px-4">
+    // 🔧 Removido max-w e mx-auto. Agora preenche 100% como o Mapa Geral.
+    <div className="space-y-6">
       <PageHeader title="Painel" subtitle="Visão geral do patrimônio" />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -97,7 +93,7 @@ function Dashboard() {
 
       <Progresso data={charts} />
 
-      {/* 🔧 min-w-0 nos filhos do grid: evita que gráficos forcem expansão da track */}
+      {/* min-w-0 previne que gráficos forcem a coluna a esticar */}
       <div className="grid min-w-0 gap-4 lg:grid-cols-2">
         <Panel title="Equipamentos por setor" className="min-w-0 lg:col-span-2">
           <SectorEquipmentChart data={charts.porSetor} />
@@ -109,6 +105,26 @@ function Dashboard() {
           <MovementCard equipamentos={eq} setores={se} inventarios={inv} />
         </div>
       </div>
+
+      <Panel title="Últimos movimentos">
+        {ultimosMovimentos.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Nenhum movimento ainda.</p>
+        ) : (
+          <ul className="divide-y">
+            {ultimosMovimentos.map((h) => (
+              <li key={h.id} className="py-3 text-sm">
+                <div className="flex justify-between gap-2">
+                  <span className="min-w-0 truncate font-medium">{h.acao}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{fmtDate(h.created_at)}</span>
+                </div>
+                <div className="break-words text-muted-foreground">
+                  {h.equipamento_id ? eqName.get(h.equipamento_id) : ""} {h.detalhes && `— ${h.detalhes}`}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Panel>
     </div>
   );
 }
@@ -142,7 +158,6 @@ function Donut({ title, data }: { title: string; data: { name: string; value: nu
       {data.length === 0 ? (
         <p className="text-sm text-muted-foreground">Sem dados.</p>
       ) : (
-        // 🔧 h-[260px] + w-full + min-w-0: altura responsiva, largura contida
         <div className="h-[260px] w-full min-w-0">
           <ResponsiveContainer width="100%" height="100%">
             <PieChart>
@@ -161,7 +176,6 @@ function Donut({ title, data }: { title: string; data: { name: string; value: nu
 
 function Progresso({ data }: { data: { andamento: { nome: string; conferidos: number; pendentes: number; total: number }[]; geral: number; conf: number; tot: number } }) {
   return (
-    // 🔧 min-w-0 no section e em cada filho do grid lg
     <section className="grid min-w-0 gap-4 rounded-2xl border bg-card p-5 lg:grid-cols-[240px_1fr]">
       <div className="flex min-w-0 flex-col items-center justify-center">
         <h2 className="mb-2 self-start font-semibold">Andamento do inventário</h2>
@@ -185,7 +199,6 @@ function Progresso({ data }: { data: { andamento: { nome: string; conferidos: nu
         {data.andamento.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nenhum inventário em andamento no momento.</p>
         ) : (
-          // 🔧 h dinâmico via style + min-w-0 no wrapper
           <div className="w-full min-w-0" style={{ height: Math.max(160, data.andamento.length * 44) }}>
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.andamento} layout="vertical" margin={{ left: 4, right: 12 }}>
