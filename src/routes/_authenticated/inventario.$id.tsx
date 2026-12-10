@@ -241,7 +241,7 @@ function InventarioSetor() {
   const completo = pct === 100 && total > 0;
 
   return (
-    <div className="mx-auto max-w-4xl">
+    <div>
       {/* 🔧 Header com 3 ações: Reiniciar sempre disponível, Finalizar se aberto, Ver relatório se fechado */}
       <div className="mb-3 flex items-center justify-between gap-2">
         <Link to="/inventario" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">

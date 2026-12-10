@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 export const Route = createFileRoute("/_authenticated/equipamentos")({
-  head: () => ({ meta: [{ title: "Equipamentos — Controle de Patrimônio" }, { name: "description", content: "Tombamentos: busca, cadastro, importação e exportação." }, { property: "og:title", content: "Equipamentos — Controle de Patrimônio" }, { property: "og:description", content: "Tombamentos: busca, cadastro, importação e exportação." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Equipamentos — Controle de Patrimônio" }, { name: "description", content: "Tombamentos: busca, cadastro, importação e exportação." }] }),
   validateSearch: (s: Record<string, unknown>) => ({ setor: typeof s['setor'] === "string" ? (s['setor'] as string) : undefined }),
   component: Equipamentos,
 });
@@ -23,7 +23,7 @@ const ALL = "__all";
 
 function Sel({ value, onChange, options, className = "" }: { value: string; onChange: (v: string) => void; options: [string, string][]; className?: string }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} className={`h-11 rounded-md border border-input bg-card px-3 text-sm ${className}`}>
+    <select value={value} onChange={(e) => onChange(e.target.value)} className={`h-11 min-w-0 rounded-md border border-input bg-card px-3 text-sm ${className}`}>
       {options.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
     </select>
   );
@@ -68,27 +68,34 @@ function Equipamentos() {
   }
 
   return (
+    // 🔧 Apenas <div> simples para manter o padrão do sistema
     <div>
-      <PageHeader title="Equipamentos" subtitle={q.data ? `${lista.length} de ${q.data.eq.length} tombamentos` : undefined} actions={<>
-        <Button variant="outline" size="lg" onClick={() => setImportOpen(true)}><Upload />Importar</Button>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild><Button variant="outline" size="lg"><Download />Exportar</Button></DropdownMenuTrigger>
-          <DropdownMenuContent><DropdownMenuItem onClick={() => doExport("csv")}>CSV</DropdownMenuItem><DropdownMenuItem onClick={() => doExport("xlsx")}>Excel (.xlsx)</DropdownMenuItem></DropdownMenuContent>
-        </DropdownMenu>
-        <Button size="lg" onClick={() => setEdit({ estado: "Bom" })}><Plus />Novo</Button>
-      </>} />
+      <PageHeader title="Equipamentos" subtitle={q.data ? `${lista.length} de ${q.data.eq.length} tombamentos` : undefined} actions={
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="lg" onClick={() => setImportOpen(true)}><Upload />Importar</Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button variant="outline" size="lg"><Download />Exportar</Button></DropdownMenuTrigger>
+            <DropdownMenuContent><DropdownMenuItem onClick={() => doExport("csv")}>CSV</DropdownMenuItem><DropdownMenuItem onClick={() => doExport("xlsx")}>Excel (.xlsx)</DropdownMenuItem></DropdownMenuContent>
+          </DropdownMenu>
+          <Button size="lg" onClick={() => setEdit({ estado: "Bom" })}><Plus />Novo</Button>
+        </div>
+      } />
 
-      <div className="mb-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="relative"><Search className="absolute left-3 top-3 text-muted-foreground" size={18} />
-          <Input placeholder="Buscar tombamento, descrição, responsável..." value={busca} onChange={(e) => setBusca(e.target.value)} className="h-11 pl-10" /></div>
-        <Sel value={fSetor} onChange={setFSetor} options={[[ALL, "Todos os setores"], ...(q.data?.se ?? []).map((s) => [s.id, s.nome] as [string, string])]} />
-        <Sel value={fTipo} onChange={setFTipo} options={[[ALL, "Todos os tipos"], ...tipos.map((t) => [t, t] as [string, string])]} />
-        <Sel value={fEstado} onChange={setFEstado} options={[[ALL, "Todos os estados"], ...ESTADOS.map((t) => [t, t] as [string, string])]} />
+      {/* 🔧 min-w-0 e w-full impedem que os inputs empurrem a tela no mobile */}
+      <div className="mb-4 grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="relative min-w-0">
+          <Search className="absolute left-3 top-3 text-muted-foreground" size={18} />
+          <Input placeholder="Buscar tombamento, descrição, responsável..." value={busca} onChange={(e) => setBusca(e.target.value)} className="h-11 w-full pl-10" />
+        </div>
+        <Sel value={fSetor} onChange={setFSetor} className="w-full" options={[[ALL, "Todos os setores"], ...(q.data?.se ?? []).map((s) => [s.id, s.nome] as [string, string])]} />
+        <Sel value={fTipo} onChange={setFTipo} className="w-full" options={[[ALL, "Todos os tipos"], ...tipos.map((t) => [t, t] as [string, string])]} />
+        <Sel value={fEstado} onChange={setFEstado} className="w-full" options={[[ALL, "Todos os estados"], ...ESTADOS.map((t) => [t, t] as [string, string])]} />
       </div>
 
       {(!q.data && !q.error) ? <Loading /> : q.error ? <ErrorBox error={q.error} /> : lista.length === 0 ? <Empty>Nenhum equipamento encontrado.</Empty> : (
-        <div className="overflow-hidden rounded-2xl border bg-card">
-          <table className="w-full text-sm">
+        // 🔧 overflow-x-auto permite rolar a tabela sem quebrar a página inteira
+        <div className="overflow-x-auto rounded-2xl border bg-card">
+          <table className="w-full text-sm md:min-w-[720px]">
             <thead className="hidden bg-muted text-left text-xs uppercase text-muted-foreground md:table-header-group">
               <tr><th className="p-3">Tombamento</th><th className="p-3">Descrição</th><th className="p-3">Setor</th><th className="p-3">Responsável</th><th className="p-3">Estado</th><th className="p-3" /></tr>
             </thead>
@@ -96,12 +103,12 @@ function Equipamentos() {
               {lista.slice(0, 500).map((e) => (
                 <tr key={e.id} onClick={() => setFicha(e)} className="flex cursor-pointer flex-wrap items-center gap-x-3 p-3 hover:bg-muted/50 md:table-row md:p-0">
                   <td className="font-mono font-semibold md:p-3">{e.tombamento}</td>
-                  <td className="w-full md:w-auto md:p-3">{e.descricao || "—"}</td>
+                  <td className="w-full md:w-auto md:min-w-0 md:p-3"><span className="block truncate md:max-w-xs lg:max-w-sm">{e.descricao || "—"}</span></td>
                   <td className="text-muted-foreground md:p-3">{e.setor_id ? setorMap.get(e.setor_id)?.sigla || setorMap.get(e.setor_id)?.nome : "Sem setor"}</td>
-                  <td className="text-muted-foreground md:p-3">{e.usuario || "—"}</td>
+                  <td className="text-muted-foreground md:p-3"><span className="block truncate md:max-w-[14ch]">{e.usuario || "—"}</span></td>
                   <td className="md:p-3"><span className="rounded-md bg-accent px-2 py-0.5 text-xs">{e.estado}</span></td>
                   <td className="ml-auto md:p-3" onClick={(ev) => ev.stopPropagation()}>
-                    <div className="flex justify-end gap-1">
+                    <div className="flex shrink-0 justify-end gap-1">
                       <Button size="icon" variant="ghost" onClick={() => setEdit(e)} aria-label="Editar"><Pencil /></Button>
                       <Button size="icon" variant="ghost" className="text-destructive" onClick={() => remove(e)} aria-label="Excluir"><Trash2 /></Button>
                     </div>
