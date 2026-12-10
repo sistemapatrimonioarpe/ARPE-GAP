@@ -47,25 +47,30 @@ function Setores() {
     error ? toast.error(error.message) : toast.success("Setor excluído");
   }
 
-
   return (
-    <div>
+    // 🔧 w-full para garantir que não ultrapasse o container pai no mobile
+    <div className="w-full">
       <PageHeader
         title="Setores"
         subtitle={temDados && filtrando ? `${setoresFiltrados.length} de ${q.data!.se.length} setores` : "Unidades e responsáveis"}
-        actions={<Button size="lg" onClick={() => setEdit({})}><Plus />Novo setor</Button>}
+        // 🔧 Envolvendo o botão em um flex para não estourar a tela em mobile caso o PageHeader não tenha flex-wrap
+        actions={
+          <div className="flex w-full justify-end sm:w-auto">
+            <Button size="lg" onClick={() => setEdit({})} className="w-full sm:w-auto"><Plus />Novo setor</Button>
+          </div>
+        }
       />
 
       {(!q.data && !q.error) ? <Loading /> : q.error ? <ErrorBox error={q.error} /> : !temDados ? <Empty>Nenhum setor cadastrado.</Empty> : (
         <>
-          {/* Barra de busca */}
-          <div className="mb-4 relative max-w-md">
+          {/* Barra de busca: w-full no mobile, max-w-md no desktop */}
+          <div className="relative mb-4 w-full max-w-md">
             <Search className="absolute left-3 top-3 text-muted-foreground" size={18} aria-hidden />
             <Input
               placeholder="Buscar por nome, sigla ou responsável..."
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
-              className="h-11 pl-10 pr-10"
+              className="h-11 w-full pl-10 pr-10"
               aria-label="Buscar setores"
               autoComplete="off"
             />
@@ -84,15 +89,17 @@ function Setores() {
           {setoresFiltrados.length === 0 ? (
             <Empty>Nenhum setor encontrado para “{busca}”.</Empty>
           ) : (
-            <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            // 🔧 grid-cols-1 explícito: no mobile empilha 1 por linha
+            <div className="grid grid-cols-1 min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {setoresFiltrados.map((s) => {
                 const n = q.data!.eq.filter((e) => e.setor_id === s.id).length;
                 return (
-                  <div key={s.id} className="min-w-0 rounded-2xl border bg-card p-5">
+                  // 🔧 overflow-hidden no card + break-words no texto para travar a largura
+                  <div key={s.id} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card p-5">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0">
-                        <div className="truncate font-semibold">{s.nome}</div>
-                        <div className="truncate text-sm text-muted-foreground">{s.sigla || "—"} · {s.responsavel || "Sem responsável"}</div>
+                      <div className="min-w-0 flex-1">
+                        <div className="break-words font-semibold leading-tight">{s.nome}</div>
+                        <div className="break-words text-sm text-muted-foreground mt-1">{s.sigla || "—"} · {s.responsavel || "Sem responsável"}</div>
                       </div>
                       <div className="shrink-0 rounded-lg bg-accent px-3 py-1 text-sm font-semibold tabular-nums text-accent-foreground">{n}</div>
                     </div>
@@ -112,7 +119,6 @@ function Setores() {
     </div>
   );
 }
-
 
 function SetorDialog({ value, onClose }: { value: Partial<Setor> | null; onClose: () => void }) {
   const [form, setForm] = useState<Partial<Setor>>({});
