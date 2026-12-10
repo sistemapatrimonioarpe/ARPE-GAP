@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { EquipamentoDialog, HistoricoList } from "./equipamentos";
 
 export const Route = createFileRoute("/_authenticated/inventario/$id")({
-  head: () => ({ meta: [{ title: "Conferência de inventário — Controle de Patrimônio" }, { name: "description", content: "Leitura de tombamentos e progresso do inventário do setor." }] }),
+  head: () => ({ meta: [{ title: "Conferência de inventário — Controle de Patrimônio" }, { name: "description", content: "Leitura de tombamentos e progresso do inventário do setor." }, { property: "og:title", content: "Conferência de inventário — Controle de Patrimônio" }, { property: "og:description", content: "Leitura de tombamentos e progresso do inventário do setor." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: InventarioSetor,
 });
 

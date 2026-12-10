@@ -181,7 +181,7 @@ export function HistoricoList({ equipamentoId }: { equipamentoId: string }) {
   );
 }
 
-function Ficha({ equip, setor, onClose }: { equip: Equipamento | null; setor?: Setor | undefined; onClose: () => void }) {
+export function Ficha({ equip, setor, onClose }: { equip: Equipamento | null; setor?: Setor | undefined; onClose: () => void }) {
   return (
     <Dialog open={!!equip} onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90vh] overflow-y-auto">

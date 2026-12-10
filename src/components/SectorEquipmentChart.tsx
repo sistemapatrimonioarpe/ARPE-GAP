@@ -1,10 +1,11 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { Bar, BarChart, CartesianGrid, Cell, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { sectorChartData } from "@/lib/setores";
 
 type SectorDatum = ReturnType<typeof sectorChartData>[number];
 
 export function SectorEquipmentChart({ data }: { data: SectorDatum[] }) {
+  const navigate = useNavigate();
   if (!data.length) return <p className="text-sm text-muted-foreground">Nenhum setor cadastrado.</p>;
   return (
     <div className="max-w-full overflow-x-auto" aria-label="Gráfico de equipamentos por setor" tabIndex={0}>
@@ -16,6 +17,10 @@ export function SectorEquipmentChart({ data }: { data: SectorDatum[] }) {
             <YAxis allowDecimals={false} fontSize={12} tick={{ fill: "var(--muted-foreground)" }} />
             <Tooltip cursor={{ fill: "var(--accent)" }} content={<SectorTooltip />} />
             <Bar dataKey="quantidade" name="Quantidade" fill="var(--chart-1)" radius={[6, 6, 0, 0]} maxBarSize={52}
+              onClick={(entry: { payload?: SectorDatum }, _index, event) => {
+                if (event.defaultPrevented || !entry.payload) return;
+                void navigate({ to: "/setores/$id", params: { id: entry.payload.setor_id } });
+              }}
               shape={<SectorBar />} activeBar={<SectorBar active />}>
               {data.map((s) => <Cell key={s.setor_id} cursor="pointer" />)}
               <LabelList dataKey="quantidade" position="top" fill="var(--foreground)" fontSize={12} />
