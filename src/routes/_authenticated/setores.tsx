@@ -48,6 +48,7 @@ function Setores() {
     error ? toast.error(error.message) : toast.success("Setor excluído");
   }
 
+
   return (
     <div>
       <PageHeader
@@ -58,7 +59,7 @@ function Setores() {
 
       {(!q.data && !q.error) ? <Loading /> : q.error ? <ErrorBox error={q.error} /> : !temDados ? <Empty>Nenhum setor cadastrado.</Empty> : (
         <>
-          {/* Barra de busca: filtra por nome, sigla ou responsável */}
+          {/* Barra de busca */}
           <div className="mb-4 relative max-w-md">
             <Search className="absolute left-3 top-3 text-muted-foreground" size={18} aria-hidden />
             <Input
@@ -84,19 +85,19 @@ function Setores() {
           {setoresFiltrados.length === 0 ? (
             <Empty>Nenhum setor encontrado para “{busca}”.</Empty>
           ) : (
-            <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
               {setoresFiltrados.map((s) => {
                 const n = q.data!.eq.filter((e) => e.setor_id === s.id).length;
                 return (
-                  <div key={s.id} className="rounded-2xl border bg-card p-5">
+                  <div key={s.id} className="min-w-0 rounded-2xl border bg-card p-5">
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
                         <div className="truncate font-semibold">{s.nome}</div>
-                        <div className="text-sm text-muted-foreground">{s.sigla || "—"} · {s.responsavel || "Sem responsável"}</div>
+                        <div className="truncate text-sm text-muted-foreground">{s.sigla || "—"} · {s.responsavel || "Sem responsável"}</div>
                       </div>
                       <div className="shrink-0 rounded-lg bg-accent px-3 py-1 text-sm font-semibold tabular-nums text-accent-foreground">{n}</div>
                     </div>
-                    <div className="mt-4 flex gap-2">
+                    <div className="mt-4 flex flex-wrap gap-2">
                       <Button variant="outline" size="sm" onClick={() => setEdit(s)}><Pencil />Editar</Button>
                       <Button variant="ghost" size="sm" className="text-destructive" onClick={() => remove(s)}><Trash2 />Excluir</Button>
                     </div>
@@ -112,6 +113,7 @@ function Setores() {
     </div>
   );
 }
+
 
 function SetorDialog({ value, onClose }: { value: Partial<Setor> | null; onClose: () => void }) {
   const [form, setForm] = useState<Partial<Setor>>({});

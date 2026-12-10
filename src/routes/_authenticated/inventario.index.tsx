@@ -10,12 +10,11 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/inventario/")({
-  head: () => ({ meta: [{ title: "Inventário — Controle de Patrimônio" }, { name: "description", content: "Inicie ou continue o inventário de cada setor." }, { property: "og:title", content: "Inventário — Controle de Patrimônio" }, { property: "og:description", content: "Inicie ou continue o inventário de cada setor." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Inventário — Controle de Patrimônio" }, { name: "description", content: "Inicie ou continue o inventário de cada setor." }] }),
   component: InventarioHome,
 });
 
-const norm = (s?: string | null) =>
-  (s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const norm = (s?: string | null) => (s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 function InventarioHome() {
   useRealtime(["setores", "inventarios", "inventario_itens", "equipamentos"], [["inv-home"]]);
@@ -66,6 +65,7 @@ function InventarioHome() {
   }
 
   return (
+    // 🔧 Apenas <div> simples
     <div>
       <PageHeader
         title="Inventário"
@@ -74,7 +74,6 @@ function InventarioHome() {
 
       {(!q.data && !q.error) ? <Loading /> : q.error ? <ErrorBox error={q.error} /> : !temDados ? <Empty>Cadastre setores para iniciar um inventário.</Empty> : (
         <>
-          {/* Barra de busca: filtra por nome ou sigla do setor */}
           <div className="mb-4 relative max-w-md">
             <Search className="absolute left-3 top-3 text-muted-foreground" size={18} aria-hidden />
             <Input
