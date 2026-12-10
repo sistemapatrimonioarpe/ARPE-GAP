@@ -68,7 +68,6 @@ function Equipamentos() {
   }
 
   return (
-    // 🔧 Apenas <div> simples para manter o padrão do sistema
     <div>
       <PageHeader title="Equipamentos" subtitle={q.data ? `${lista.length} de ${q.data.eq.length} tombamentos` : undefined} actions={
         <div className="flex flex-wrap items-center gap-2">
