@@ -2,7 +2,7 @@ import { createFileRoute, Link, Outlet, redirect, useNavigate } from "@tanstack/
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { BarChart3, Building2, ClipboardCheck, KeyRound, LayoutGrid, LogOut, Package, Users } from "lucide-react";
+import { BarChart3, Building2, ChevronLeft, ChevronRight, ClipboardCheck, KeyRound, LayoutGrid, LogOut, Package, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { BrandMark, TricolorStripe } from "@/components/BrandMark";
 import { Button } from "@/components/ui/button";
@@ -44,43 +44,102 @@ const NAV = [
 function Layout() {
   const { perfil, isAdmin } = Route.useRouteContext();
   const [senhaOpen, setSenhaOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const qc = useQueryClient();
   const navigate = useNavigate();
+  
   async function signOut() {
     await qc.cancelQueries(); qc.clear();
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
   }
+
   return (
     <div className="min-h-screen md:flex">
-      <aside className="hidden w-64 shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex md:sticky md:top-0 md:h-screen">
-        <div className="flex items-center gap-3 p-5">
-          <BrandMark size={40} />
-          <div className="font-display font-bold leading-tight">Patrimônio<div className="text-xs font-medium opacity-70">CTI · ARPE</div></div>
+      <aside className={`hidden shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-all duration-300 md:flex md:sticky md:top-0 md:h-screen ${isCollapsed ? 'w-[72px]' : 'w-64'}`}>
+        
+        {/* Header do Menu */}
+        <div className={`flex items-center p-4 ${isCollapsed ? "justify-center flex-col gap-4" : "justify-between"}`}>
+          {!isCollapsed && (
+            <div className="flex items-center gap-3 overflow-hidden">
+              <BrandMark size={40} className="shrink-0" />
+              <div className="font-display font-bold leading-tight whitespace-nowrap">
+                Patrimônio<div className="text-xs font-medium opacity-70">CTI · ARPE</div>
+              </div>
+            </div>
+          )}
+          {isCollapsed && <BrandMark size={32} />}
+          
+          <button 
+            onClick={() => setIsCollapsed(!isCollapsed)} 
+            className="rounded-lg p-1.5 text-sidebar-foreground/70 transition-colors hover:bg-sidebar-accent hover:text-sidebar-foreground"
+            title={isCollapsed ? "Expandir menu" : "Recolher menu"}
+          >
+            {isCollapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
+          </button>
         </div>
-        <TricolorStripe className="mx-5 mb-4" />
-        <nav className="flex-1 space-y-1 px-3">
+
+        {/* Linha Colorida (escondida quando colapsado) */}
+        {!isCollapsed && <TricolorStripe className="mx-5 mb-4" />}
+
+        {/* Navegação */}
+        <nav className="flex-1 space-y-1 px-3 overflow-y-auto overflow-x-hidden">
           {NAV.map((n) => (
-            <Link key={n.to} to={n.to} className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition-colors hover:bg-sidebar-accent"
-              activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground font-medium" }}>
-              <n.icon size={18} />{n.label}
+            <Link 
+              key={n.to} 
+              to={n.to} 
+              title={isCollapsed ? n.label : undefined}
+              className={`flex items-center rounded-lg px-3 py-3 text-sm transition-colors hover:bg-sidebar-accent ${isCollapsed ? "justify-center" : "gap-3"}`}
+              activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground font-medium" }}
+            >
+              <n.icon size={18} className="shrink-0" />
+              {!isCollapsed && <span className="whitespace-nowrap">{n.label}</span>}
             </Link>
           ))}
           {isAdmin && (
-            <Link to="/usuarios" className="flex items-center gap-3 rounded-lg px-3 py-3 text-sm transition-colors hover:bg-sidebar-accent"
-              activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground font-medium" }}>
-              <Users size={18} />Usuários
+            <Link 
+              to="/usuarios" 
+              title={isCollapsed ? "Usuários" : undefined}
+              className={`flex items-center rounded-lg px-3 py-3 text-sm transition-colors hover:bg-sidebar-accent ${isCollapsed ? "justify-center" : "gap-3"}`}
+              activeProps={{ className: "bg-sidebar-accent text-sidebar-accent-foreground font-medium" }}
+            >
+              <Users size={18} className="shrink-0" />
+              {!isCollapsed && <span className="whitespace-nowrap">Usuários</span>}
             </Link>
           )}
         </nav>
-        <div className="border-t border-sidebar-border p-4 text-xs">
-          <div className="truncate font-medium">{perfil.nome}</div>
-          <div className="truncate opacity-70">{perfil.login}</div>
-          <button onClick={() => setSenhaOpen(true)} className="mt-2 flex items-center gap-2 hover:text-sidebar-primary"><KeyRound size={14} />Alterar minha senha</button>
-          <button onClick={signOut} className="mt-2 flex items-center gap-2 hover:text-sidebar-primary"><LogOut size={14} />Sair</button>
+
+        {/* Rodapé (Perfil e Ações) */}
+        <div className={`border-t border-sidebar-border p-4 text-xs flex ${isCollapsed ? "flex-col items-center gap-4" : "flex-col"}`}>
+          {!isCollapsed ? (
+            <>
+              <div className="w-full">
+                <div className="truncate font-medium">{perfil.nome}</div>
+                <div className="truncate opacity-70">{perfil.login}</div>
+              </div>
+              <div className="mt-3 flex flex-col gap-2">
+                <button onClick={() => setSenhaOpen(true)} className="flex items-center gap-2 hover:text-sidebar-primary">
+                  <KeyRound size={14} />Alterar minha senha
+                </button>
+                <button onClick={signOut} className="flex items-center gap-2 hover:text-sidebar-primary">
+                  <LogOut size={14} />Sair
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <button onClick={() => setSenhaOpen(true)} title="Alterar minha senha" className="rounded-lg p-2 hover:bg-sidebar-accent hover:text-sidebar-primary">
+                <KeyRound size={18} />
+              </button>
+              <button onClick={signOut} title="Sair" className="rounded-lg p-2 hover:bg-sidebar-accent hover:text-sidebar-primary">
+                <LogOut size={18} />
+              </button>
+            </>
+          )}
         </div>
       </aside>
 
+      {/* HEADER MOBILE (Inalterado) */}
       <header className="sticky top-0 z-30 flex items-center justify-between bg-sidebar px-4 py-3 text-sidebar-foreground md:hidden">
         <div className="flex items-center gap-2 font-display font-bold"><BrandMark size={26} />Patrimônio · CTI</div>
         <div className="flex items-center">
@@ -90,10 +149,12 @@ function Layout() {
         </div>
       </header>
 
+      {/* CONTEÚDO PRINCIPAL */}
       <main className="min-w-0 flex-1 p-4 pb-28 md:p-8">
         <Outlet />
       </main>
 
+      {/* NAV MOBILE (Inalterado) */}
       <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t bg-card md:hidden">
         {NAV.map((n) => (
           <Link key={n.to} to={n.to} className="flex flex-col items-center gap-1 py-3 text-xs text-muted-foreground"
@@ -102,6 +163,7 @@ function Layout() {
           </Link>
         ))}
       </nav>
+      
       {senhaOpen && <SenhaDialog onClose={() => setSenhaOpen(false)} />}
     </div>
   );
