@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export const Route = createFileRoute("/_authenticated/inventario/")({
-  head: () => ({ meta: [{ title: "Inventário — Controle de Patrimônio" }, { name: "description", content: "Inicie ou continue o inventário de cada setor." }] }),
+  head: () => ({ meta: [{ title: "Inventário" }, { name: "description", content: "Inicie ou continue o inventário de cada setor." }] }),
   component: InventarioHome,
 });
 
