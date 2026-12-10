@@ -2,7 +2,8 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowLeft, Camera, Check, ImageIcon, Keyboard, CheckCircle2, Download, Flag, PackagePlus, ScanLine, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Camera, Check, ImageIcon, Keyboard, CheckCircle2, Download, Flag, PackagePlus, RotateCcw, ScanLine, X } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
 import { db, exportRows, fetchAll, fmtDate, feedback, logHistorico, useRealtime, type Equipamento, type Inventario, type InventarioItem, type Setor } from "@/lib/patrimonio";
 import { decodeFile, normalizarCodigo } from "@/lib/barcode";
 import { CameraScanner } from "@/components/CameraScanner";
@@ -10,6 +11,16 @@ import { ErrorBox, Loading } from "@/components/ui-kit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { EquipamentoDialog, HistoricoList } from "./equipamentos";
 
 export const Route = createFileRoute("/_authenticated/inventario/$id")({
@@ -24,6 +35,8 @@ type Scan = { lido: string } & (
   | { kind: "outro"; equip: Equipamento; setorAtual?: Setor | undefined }
   | { kind: "nao"; codigo: string }
   | { kind: "escolha"; opcoes: Equipamento[] });
+
+type ConfirmKind = "finalizar" | "reiniciar" | null;
 
 function InventarioSetor() {
   const { id } = Route.useParams();
@@ -51,6 +64,7 @@ function InventarioSetor() {
   const [relatorio, setRelatorio] = useState(false);
   const [destino, setDestino] = useState("");
   const [teclado, setTeclado] = useState(false);
+  const [confirmar, setConfirmar] = useState<ConfirmKind>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const busy = useRef(false);
   const ultimaRef = useRef({ c: "", at: 0 });
@@ -67,10 +81,10 @@ function InventarioSetor() {
 
   useEffect(() => {
     // Não rouba o foco do input enquanto houver Dialogs abertos
-    if (camera || novo || relatorio || (scan && scan.kind !== "ok")) return;
+    if (camera || novo || relatorio || confirmar || (scan && scan.kind !== "ok")) return;
     const t = setInterval(() => { if (document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "SELECT") inputRef.current?.focus(); }, 800);
     return () => clearInterval(t);
-  }, [camera, novo, relatorio, scan]);
+  }, [camera, novo, relatorio, confirmar, scan]);
 
   async function conferir(e: Equipamento, transferido = false) {
     const { error } = await db.from("inventario_itens").upsert({ inventario_id: id, equipamento_id: e.id, transferido }, { onConflict: "inventario_id,equipamento_id" });
@@ -174,11 +188,43 @@ function InventarioSetor() {
     }
   }
 
+  // ✅ Finalizar: agora chamado pelo AlertDialog
   async function finalizar() {
-    if (!confirm(`Finalizar o inventário? Faltam ${total - feitos} itens.`)) return;
+    setConfirmar(null);
     const { error } = await db.from("inventarios").update({ finalizado_em: new Date().toISOString() }).eq("id", id);
     if (error) return void toast.error(error.message);
-    toast.success("Inventário finalizado"); await q.refetch(); setRelatorio(true);
+    toast.success("Inventário finalizado");
+    await q.refetch();
+    setRelatorio(true);
+  }
+
+  // ✅ Reiniciar: apaga os itens do inventário, reseta data de início e reabre se estava finalizado
+  async function reiniciar() {
+    setConfirmar(null);
+    setScan(null);
+    setUltimo(null);
+    ultimaRef.current = { c: "", at: 0 };
+
+    const { error } = await db.from("inventario_itens").delete().eq("inventario_id", id);
+    if (error) return void toast.error(error.message);
+
+    // Reseta iniciado_em e limpa finalizado_em (para "reabrir" se já estava finalizado)
+    const { error: e2 } = await db
+      .from("inventarios")
+      .update({ iniciado_em: new Date().toISOString(), finalizado_em: null })
+      .eq("id", id);
+    if (e2) return void toast.error(e2.message);
+
+    // Registra no histórico (mesmo padrão do inventario/index.tsx)
+    const { data: u } = await supabase.auth.getUser();
+    await db.from("historico").insert({
+      acao: "Inventário reiniciado",
+      detalhes: setor?.nome ?? null,
+      usuario_email: u.user?.email ?? null,
+    });
+
+    toast.success("Inventário reiniciado");
+    await q.refetch();
   }
 
   function exportar(kind: "csv" | "xlsx") {
@@ -196,10 +242,27 @@ function InventarioSetor() {
 
   return (
     <div className="mx-auto max-w-4xl">
+      {/* 🔧 Header com 3 ações: Reiniciar sempre disponível, Finalizar se aberto, Ver relatório se fechado */}
       <div className="mb-3 flex items-center justify-between gap-2">
-        <Link to="/inventario" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft size={16} />Setores</Link>
-        {finalizado ? <Button variant="outline" onClick={() => setRelatorio(true)}>Ver relatório</Button>
-          : <Button variant="outline" onClick={finalizar}><Flag />Finalizar inventário</Button>}
+        <Link to="/inventario" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+          <ArrowLeft size={16} />Setores
+        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => setConfirmar("reiniciar")}
+            className="text-destructive hover:text-destructive"
+          >
+            <RotateCcw /><span className="hidden sm:inline">Reiniciar</span>
+          </Button>
+          {finalizado ? (
+            <Button variant="outline" onClick={() => setRelatorio(true)}>Ver relatório</Button>
+          ) : (
+            <Button variant="outline" onClick={() => setConfirmar("finalizar")}>
+              <Flag /><span className="hidden sm:inline">Finalizar</span>
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="sticky top-14 z-20 -mx-4 bg-background px-4 pb-3 pt-1 md:top-0 md:mx-0 md:px-0">
@@ -259,7 +322,6 @@ function InventarioSetor() {
       {/* 🟡🔴🔵 Casos que EXIGEM AÇÃO abrem em Dialog POR CIMA do Scanner */}
       {scan && scan.kind !== "ok" && (
         <Dialog open onOpenChange={(o) => { if (!o) setScan(null); }}>
-          {/* z-[100] garante que fica acima do CameraScanner (z-50) */}
           <DialogContent className="z-[100] max-w-lg">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
@@ -340,6 +402,54 @@ function InventarioSetor() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      {/* 🟢 AlertDialog de FINALIZAR (substitui window.confirm) */}
+      <AlertDialog open={confirmar === "finalizar"} onOpenChange={(o) => { if (!o) setConfirmar(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <Flag size={20} className="text-primary" />
+              Finalizar inventário?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {total - feitos > 0
+                ? <>Ainda faltam <strong>{total - feitos} de {total}</strong> itens serem conferidos. Após finalizar, não será possível continuar a conferência sem reiniciar o inventário.</>
+                : <>Todos os <strong>{total}</strong> itens foram conferidos. O inventário será encerrado e ficará disponível para exportação de relatório.</>}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction onClick={finalizar}>Finalizar inventário</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* 🔴 AlertDialog de REINICIAR (substitui window.confirm) */}
+      <AlertDialog open={confirmar === "reiniciar"} onOpenChange={(o) => { if (!o) setConfirmar(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle size={20} className="text-destructive" />
+              Reiniciar inventário?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {feitos > 0
+                ? <>As <strong>{feitos} conferências</strong> feitas até agora serão <strong>apagadas</strong> e a contagem voltará a zero. Esta ação não pode ser desfeita.</>
+                : <>A contagem será zerada e a data de início será atualizada. Nenhuma conferência foi feita ainda, então não há dados a perder.</>}
+              {finalizado && <> O inventário será <strong>reaberto</strong> para nova conferência.</>}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={reiniciar}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              Reiniciar inventário
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
