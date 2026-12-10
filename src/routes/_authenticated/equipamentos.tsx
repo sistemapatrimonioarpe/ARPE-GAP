@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 export const Route = createFileRoute("/_authenticated/equipamentos")({
-  head: () => ({ meta: [{ title: "Equipamentos — Controle de Patrimônio" }, { name: "description", content: "Tombamentos: busca, cadastro, importação e exportação." }] }),
+  head: () => ({ meta: [{ title: "Equipamentos" }, { name: "description", content: "Tombamentos: busca, cadastro, importação e exportação." }] }),
   validateSearch: (s: Record<string, unknown>) => ({ setor: typeof s['setor'] === "string" ? (s['setor'] as string) : undefined }),
   component: Equipamentos,
 });

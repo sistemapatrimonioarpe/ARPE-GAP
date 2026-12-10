@@ -10,7 +10,7 @@ import { SectorEquipmentChart } from "@/components/SectorEquipmentChart";
 import { MovementCard } from "@/components/MovementCard";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
-  head: () => ({ meta: [{ title: "Painel — Controle de Patrimônio" }, { name: "description", content: "Resumo do patrimônio por setor, tipo e estado." }] }),
+  head: () => ({ meta: [{ title: "Painel" }, { name: "description", content: "Resumo do patrimônio por setor, tipo e estado." }] }),
   component: Dashboard,
 });
 

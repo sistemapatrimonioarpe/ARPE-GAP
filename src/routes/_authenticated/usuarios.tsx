@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 
 export const Route = createFileRoute("/_authenticated/usuarios")({
   beforeLoad: ({ context }) => { if (!context.isAdmin) throw redirect({ to: "/dashboard" }); },
-  head: () => ({ meta: [{ title: "Usuários do sistema — Controle de Patrimônio" }, { name: "description", content: "Cadastro e gestão de usuários do sistema de patrimônio." }, { property: "og:title", content: "Usuários do sistema — Controle de Patrimônio" }, { property: "og:description", content: "Cadastro e gestão de usuários do sistema de patrimônio." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Usuários do sistema" }, { name: "description", content: "Cadastro e gestão de usuários do sistema de patrimônio." }, { property: "og:title", content: "Usuários do sistema — Controle de Patrimônio" }, { property: "og:description", content: "Cadastro e gestão de usuários do sistema de patrimônio." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Usuarios,
 });
 

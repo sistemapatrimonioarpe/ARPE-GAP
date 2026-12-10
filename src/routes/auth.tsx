@@ -12,7 +12,7 @@ import { criarPrimeiroAdmin, existeAdmin, loginToEmail } from "@/lib/usuarios.fu
 export const Route = createFileRoute("/auth")({
   head: () => ({
     meta: [
-      { title: "Entrar — Controle de Patrimônio" },
+      { title: "Entrar" },
       { name: "description", content: "Acesse o sistema de controle de patrimônio e inventário." },
       { property: "og:title", content: "Entrar — Controle de Patrimônio" },
       { property: "og:description", content: "Acesse o sistema de controle de patrimônio e inventário." },

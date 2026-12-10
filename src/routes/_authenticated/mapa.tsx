@@ -8,7 +8,7 @@ import { SectorEquipmentChart } from "@/components/SectorEquipmentChart";
 import { sectorChartData } from "@/lib/setores";
 
 export const Route = createFileRoute("/_authenticated/mapa")({
-  head: () => ({ meta: [{ title: "Mapa geral — Controle de Patrimônio" }, { name: "description", content: "Visão geral dos equipamentos por setor." }, { property: "og:title", content: "Mapa geral — Controle de Patrimônio" }, { property: "og:description", content: "Visão geral dos equipamentos por setor." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Mapa geral" }, { name: "description", content: "Visão geral dos equipamentos por setor." }, { property: "og:title", content: "Mapa geral — Controle de Patrimônio" }, { property: "og:description", content: "Visão geral dos equipamentos por setor." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Mapa,
 });
 
