@@ -9,6 +9,8 @@ export const Route = createFileRoute("/")({
       { name: "description", content: "Sistema de controle de patrimônio e inventário com leitura de tombamentos." },
       { property: "og:title", content: "Controle de Patrimônio" },
       { property: "og:description", content: "Sistema de controle de patrimônio e inventário com leitura de tombamentos." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   beforeLoad: async () => {

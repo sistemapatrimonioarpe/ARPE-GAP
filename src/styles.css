@@ -71,6 +71,7 @@
   --color-brand-red: var(--brand-red);
   --color-brand-yellow: var(--brand-yellow);
   --color-brand-green: var(--brand-green);
+  --color-movement-transfer: var(--movement-transfer);
   --font-display: var(--app-display);
 }
 
@@ -82,6 +83,7 @@
   --brand-red: #E6021D;
   --brand-yellow: #FDCA02;
   --brand-green: #40E001;
+  --movement-transfer: oklch(0.67 0.19 48);
   --background: #F1F5F9;
   --foreground: #0F172A;
   --card: #FFFFFF;
@@ -124,6 +126,7 @@
 }
 
 .dark {
+  --movement-transfer: oklch(0.76 0.16 55);
   --background: oklch(0.129 0.042 264.695);
   --foreground: oklch(0.984 0.003 247.858);
   --card: oklch(0.208 0.042 265.755);
@@ -185,3 +188,22 @@
 .scan-laser.yellow { background: linear-gradient(90deg, transparent, rgb(255 210 0) 15%, rgb(255 210 0) 85%, transparent); box-shadow: 0 0 8px 2px rgba(255,210,0,.8); animation-duration: 3.2s; }
 .scan-laser.green { background: linear-gradient(90deg, transparent, rgb(0 220 90) 15%, rgb(0 220 90) 85%, transparent); box-shadow: 0 0 8px 2px rgba(0,220,90,.8); }
 .scan-frame-blink { animation: frame-blink .25s linear 2; }
+
+@keyframes movement-enter {
+  from { transform: translateY(-12px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+@keyframes movement-highlight {
+  0%, 75% { background-color: var(--success-soft); }
+  100% { background-color: transparent; }
+}
+@keyframes movement-pulse {
+  0% { opacity: .65; r: 5px; }
+  100% { opacity: 0; r: 14px; }
+}
+.movement-new { animation: movement-enter .3s ease-out, movement-highlight 2s ease-out; }
+.movement-point { animation: movement-pulse 1s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .movement-new, .movement-point { animation: none; }
+  .movement-new { background-color: var(--success-soft); }
+}

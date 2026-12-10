@@ -9,7 +9,7 @@ import { Empty, ErrorBox, Loading, PageHeader } from "@/components/ui-kit";
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/inventario/")({
-  head: () => ({ meta: [{ title: "Inventário — Controle de Patrimônio" }, { name: "description", content: "Inicie ou continue o inventário de cada setor." }] }),
+  head: () => ({ meta: [{ title: "Inventário — Controle de Patrimônio" }, { name: "description", content: "Inicie ou continue o inventário de cada setor." }, { property: "og:title", content: "Inventário — Controle de Patrimônio" }, { property: "og:description", content: "Inicie ou continue o inventário de cada setor." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: InventarioHome,
 });
 

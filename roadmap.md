@@ -4,8 +4,9 @@
 - [x] Mapa geral
 - [x] Novo leitor de código de barras (leitor nativo/zxing, quadro inteiro, zoom, lanterna, foto da etiqueta, busca normalizada)
 - [x] Leitura central, pistola global, painel de diagnóstico, foco/nitidez, OCR do número impresso
-- [ ] Gráfico por setor clicável, siglas completas e rolagem horizontal
-- [ ] Página do setor com equipamentos, busca, filtros e início de inventário
-- [ ] Testes e conferência do fluxo do gráfico ao setor
-- [ ] Substituir Por estado por Movimentação com períodos, indicadores e lista ao vivo
-- [ ] Verificar colunas, atualização ao vivo e ficha de equipamento
+- [x] Gráfico por setor clicável, siglas completas e rolagem horizontal
+- [x] Página do setor com equipamentos, busca, filtros e início de inventário
+- [x] Testes de dados, filtros e rota do setor
+- [x] Substituir Por estado por Movimentação com períodos, indicadores e lista ao vivo
+- [x] Verificar colunas e testar atualização ao vivo e ficha de equipamento
+- [ ] Conferência visual com dados reais no computador e celular — bloqueada pelo acesso da sessão; criação da conta de teste recusada

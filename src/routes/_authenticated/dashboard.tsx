@@ -7,6 +7,7 @@ import { db, fetchAll, fmtDate, useRealtime, type Equipamento, type Historico, t
 import { ErrorBox, Loading, PageHeader } from "@/components/ui-kit";
 import { sectorChartData } from "@/lib/setores";
 import { SectorEquipmentChart } from "@/components/SectorEquipmentChart";
+import { MovementCard } from "@/components/MovementCard";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   head: () => ({ meta: [{ title: "Painel — Controle de Patrimônio" }, { name: "description", content: "Resumo do patrimônio por setor, tipo e estado." }, { property: "og:title", content: "Painel — Controle de Patrimônio" }, { property: "og:description", content: "Resumo do patrimônio por setor, tipo e estado." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -53,7 +54,7 @@ function Dashboard() {
     const tot = andamento.reduce((a, x) => a + x.total, 0);
     const conf = andamento.reduce((a, x) => a + x.conferidos, 0);
     const geral = tot ? Math.round((conf / tot) * 100) : 0;
-    return { andamento, geral, conf, tot, porSetor, tipo: group((e) => e.nome), estado: group((e) => e.estado) };
+    return { andamento, geral, conf, tot, porSetor, tipo: group((e) => e.nome) };
   }, [q.data]);
 
   if (q.error) return <ErrorBox error={q.error} />;
@@ -77,7 +78,7 @@ function Dashboard() {
           <SectorEquipmentChart data={charts.porSetor} />
         </Panel>
         <Donut title="Por tipo" data={charts.tipo} />
-        <Donut title="Por estado" data={charts.estado} />
+        <MovementCard equipamentos={eq} setores={se} inventarios={inv} />
       </div>
 
       <Panel title="Últimos movimentos" className="mt-6">

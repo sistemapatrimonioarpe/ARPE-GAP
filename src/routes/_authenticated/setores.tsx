@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/setores")({
-  head: () => ({ meta: [{ title: "Setores — Controle de Patrimônio" }, { name: "description", content: "Cadastro de setores e quantidade de equipamentos." }] }),
+  head: () => ({ meta: [{ title: "Setores — Controle de Patrimônio" }, { name: "description", content: "Cadastro de setores e quantidade de equipamentos." }, { property: "og:title", content: "Setores — Controle de Patrimônio" }, { property: "og:description", content: "Cadastro de setores e quantidade de equipamentos." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Setores,
 });
 
