@@ -305,7 +305,6 @@ function InventarioSetor() {
 
       {scan && scan.kind !== "ok" && (
         <Dialog open onOpenChange={(o) => { if (!o) setScan(null); }}>
-          {/* 🔧 Largura corrigida para não vazar no mobile */}
           <DialogContent className="z-[100] w-[calc(100vw-2rem)] max-w-lg overflow-y-auto sm:w-full">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
@@ -346,7 +345,7 @@ function InventarioSetor() {
           return (
             <li key={e.id} id={`item-${e.id}`} className={`flex items-center gap-3 p-3 ${ok ? "bg-success-soft/60" : ""}`}>
               <div className={`grid h-8 w-8 shrink-0 place-items-center rounded-md border-2 ${ok ? "border-success bg-success text-success-foreground" : "border-pending"}`}>{ok && <Check size={18} strokeWidth={3} />}</div>
-              <div className="min-w-0 flex-1"><div className="font-mono text-sm font-semibold">{e.tombamento}</div><div className="truncate text-sm text-muted-foreground">{e.nome}{e.usuario && ` · ${e.usuario}`}</div></div>
+              <div className="min-w-0 flex-1"><div className="font-mono text-sm font-semibold">{e.tombamento}</div><div className="truncate text-sm text-muted-foreground">{e.descricao || e.nome}{e.usuario && ` · ${e.usuario}`}</div></div>
               {!ok && !finalizado && <Button size="sm" variant="ghost" onClick={() => { ultimaRef.current = { c: "", at: 0 }; processarLeitura(e.tombamento, "Lista"); }}>Conferir</Button>}
             </li>
           );
@@ -378,7 +377,7 @@ function InventarioSetor() {
           </div>
           <div className="max-h-56 overflow-y-auto text-sm">
             <div className="mb-1 font-semibold">Faltantes</div>
-            {d!.equipamentos.filter((e) => !conferidos.has(e.id)).map((e) => <div key={e.id} className="py-1"><span className="font-mono">{e.tombamento}</span> · {e.nome}</div>)}
+            {d!.equipamentos.filter((e) => !conferidos.has(e.id)).map((e) => <div key={e.id} className="py-1"><span className="font-mono">{e.tombamento}</span> · {e.descricao || e.nome}</div>)}
           </div>
           <DialogFooter className="gap-2">
             <Button variant="outline" onClick={() => exportar("csv")}><Download />CSV</Button>
@@ -489,7 +488,7 @@ function ScanCard({ scan, inDialog = false, setor, setores, destino, setDestino,
           <div className="mt-2 max-h-64 divide-y overflow-y-auto rounded-xl border bg-card">
             {scan.opcoes.map((o) => (
               <button key={o.id} onClick={() => onEscolher(o)} className="block w-full p-3 text-left hover:bg-muted">
-                <span className="font-mono font-semibold">{o.tombamento}</span> <span className="text-sm text-muted-foreground">· {o.nome}</span>
+                <span className="font-mono font-semibold">{o.tombamento}</span> <span className="text-sm text-muted-foreground">· {o.descricao || o.nome}</span>
               </button>
             ))}
           </div>
@@ -517,12 +516,12 @@ function ScanCard({ scan, inDialog = false, setor, setores, destino, setDestino,
           )}
           <div className="mt-2 grid grid-cols-2 gap-2 text-sm sm:grid-cols-4">
             <div><div className="text-xs text-muted-foreground">Tombamento</div><div className="font-mono font-semibold">{scan.equip.tombamento}</div></div>
-            <div><div className="text-xs text-muted-foreground">Nome</div><div className="font-medium">{scan.equip.nome}</div></div>
+            {/* 🔧 ALTERADO: Nome -> Descrição */}
+            <div><div className="text-xs text-muted-foreground">Descrição</div><div className="font-medium">{scan.equip.descricao || "—"}</div></div>
             <div><div className="text-xs text-muted-foreground">Setor</div><div className="font-medium">{scan.kind === "ok" ? setor?.nome : scan.setorAtual?.nome ?? "—"}</div></div>
             <div><div className="text-xs text-muted-foreground">Usuário</div><div className="font-medium">{scan.equip.usuario || "—"}</div></div>
           </div>
           
-          {/* 🔧 Seletor substituído pelo Combobox e layout mobile ajustado */}
           {scan.kind === "outro" && (
             <div className="mt-4 space-y-2">
               <div className="space-y-1">
