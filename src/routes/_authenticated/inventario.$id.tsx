@@ -2,7 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { AlertTriangle, ArrowLeft, Camera, Check, ImageIcon, Keyboard, CheckCircle2, Download, Flag, PackagePlus, RotateCcw, ScanLine, X } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Camera, Check, ChevronDown, ImageIcon, Keyboard, CheckCircle2, Download, Flag, PackagePlus, RotateCcw, ScanLine, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { db, exportRows, fetchAll, fmtDate, feedback, logHistorico, useRealtime, type Equipamento, type Inventario, type InventarioItem, type Setor } from "@/lib/patrimonio";
 import { decodeFile, normalizarCodigo } from "@/lib/barcode";
@@ -80,7 +80,6 @@ function InventarioSetor() {
   const lista = (d?.equipamentos ?? []).filter((e) => filtro === "todos" || (filtro === "ok") === conferidos.has(e.id));
 
   useEffect(() => {
-    // Não rouba o foco do input enquanto houver Dialogs abertos
     if (camera || novo || relatorio || confirmar || (scan && scan.kind !== "ok")) return;
     const t = setInterval(() => { if (document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "SELECT") inputRef.current?.focus(); }, 800);
     return () => clearInterval(t);
@@ -110,7 +109,6 @@ function InventarioSetor() {
     setTimeout(() => document.getElementById(`item-${e.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
   }
 
-  /** Central read handler: every method (scanner gun, typed, camera, photo, OCR) calls this. */
   async function processarLeitura(raw: string, metodo: Metodo = "Digitado") {
     const lido = raw.trim();
     const c = normalizarCodigo(raw);
@@ -139,14 +137,13 @@ function InventarioSetor() {
     } finally { busy.current = false; }
   }
 
-  // Scanner gun (keyboard wedge): global keydown buffer, no focus needed.
   const procRef = useRef(processarLeitura);
   procRef.current = processarLeitura;
   useEffect(() => {
     let buf = "", last = 0;
     const onKey = (ev: KeyboardEvent) => {
       const t = ev.target as HTMLElement | null;
-      if (t === inputRef.current) return; // the scan field handles itself
+      if (t === inputRef.current) return; 
       if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
       const now = performance.now();
       if (now - last > 100) buf = "";
@@ -188,7 +185,6 @@ function InventarioSetor() {
     }
   }
 
-  // ✅ Finalizar: agora chamado pelo AlertDialog
   async function finalizar() {
     setConfirmar(null);
     const { error } = await db.from("inventarios").update({ finalizado_em: new Date().toISOString() }).eq("id", id);
@@ -198,7 +194,6 @@ function InventarioSetor() {
     setRelatorio(true);
   }
 
-  // ✅ Reiniciar: apaga os itens do inventário, reseta data de início e reabre se estava finalizado
   async function reiniciar() {
     setConfirmar(null);
     setScan(null);
@@ -208,14 +203,9 @@ function InventarioSetor() {
     const { error } = await db.from("inventario_itens").delete().eq("inventario_id", id);
     if (error) return void toast.error(error.message);
 
-    // Reseta iniciado_em e limpa finalizado_em (para "reabrir" se já estava finalizado)
-    const { error: e2 } = await db
-      .from("inventarios")
-      .update({ iniciado_em: new Date().toISOString(), finalizado_em: null })
-      .eq("id", id);
+    const { error: e2 } = await db.from("inventarios").update({ iniciado_em: new Date().toISOString(), finalizado_em: null }).eq("id", id);
     if (e2) return void toast.error(e2.message);
 
-    // Registra no histórico (mesmo padrão do inventario/index.tsx)
     const { data: u } = await supabase.auth.getUser();
     await db.from("historico").insert({
       acao: "Inventário reiniciado",
@@ -242,17 +232,12 @@ function InventarioSetor() {
 
   return (
     <div>
-      {/* 🔧 Header com 3 ações: Reiniciar sempre disponível, Finalizar se aberto, Ver relatório se fechado */}
       <div className="mb-3 flex items-center justify-between gap-2">
         <Link to="/inventario" className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
           <ArrowLeft size={16} />Setores
         </Link>
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="outline"
-            onClick={() => setConfirmar("reiniciar")}
-            className="text-destructive hover:text-destructive"
-          >
+          <Button variant="outline" onClick={() => setConfirmar("reiniciar")} className="text-destructive hover:text-destructive">
             <RotateCcw /><span className="hidden sm:inline">Reiniciar</span>
           </Button>
           {finalizado ? (
@@ -304,7 +289,6 @@ function InventarioSetor() {
         </div>
       </div>
 
-      {/* ✅ "ok" continua INLINE (não interrompe o fluxo contínuo de scanneamento) */}
       {scan && scan.kind === "ok" && (
         <ScanCard
           scan={scan}
@@ -319,10 +303,10 @@ function InventarioSetor() {
         />
       )}
 
-      {/* 🟡🔴🔵 Casos que EXIGEM AÇÃO abrem em Dialog POR CIMA do Scanner */}
       {scan && scan.kind !== "ok" && (
         <Dialog open onOpenChange={(o) => { if (!o) setScan(null); }}>
-          <DialogContent className="z-[100] max-w-lg">
+          {/* 🔧 Largura corrigida para não vazar no mobile */}
+          <DialogContent className="z-[100] w-[calc(100vw-2rem)] max-w-lg overflow-y-auto sm:w-full">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
                 {scan.kind === "nao" && (<><AlertTriangle className="text-destructive" size={20} />Tombamento não cadastrado</>)}
@@ -385,7 +369,7 @@ function InventarioSetor() {
       <EquipamentoDialog value={novo} setores={d!.setores} onClose={() => { setNovo(null); setScan(null); }} />
 
       <Dialog open={relatorio} onOpenChange={setRelatorio}>
-        <DialogContent>
+        <DialogContent className="w-[calc(100vw-2rem)] max-w-lg sm:w-full">
           <DialogHeader><DialogTitle>Relatório — {setor?.nome}</DialogTitle></DialogHeader>
           <div className="grid grid-cols-3 gap-2 text-center">
             <div className="rounded-xl bg-success-soft p-3"><div className="text-2xl font-semibold">{feitos}</div><div className="text-xs">Conferidos</div></div>
@@ -403,13 +387,11 @@ function InventarioSetor() {
         </DialogContent>
       </Dialog>
 
-      {/* 🟢 AlertDialog de FINALIZAR (substitui window.confirm) */}
       <AlertDialog open={confirmar === "finalizar"} onOpenChange={(o) => { if (!o) setConfirmar(null); }}>
-        <AlertDialogContent>
+        <AlertDialogContent className="w-[calc(100vw-2rem)] max-w-lg sm:w-full">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
-              <Flag size={20} className="text-primary" />
-              Finalizar inventário?
+              <Flag size={20} className="text-primary" /> Finalizar inventário?
             </AlertDialogTitle>
             <AlertDialogDescription>
               {total - feitos > 0
@@ -424,13 +406,11 @@ function InventarioSetor() {
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* 🔴 AlertDialog de REINICIAR (substitui window.confirm) */}
       <AlertDialog open={confirmar === "reiniciar"} onOpenChange={(o) => { if (!o) setConfirmar(null); }}>
-        <AlertDialogContent>
+        <AlertDialogContent className="w-[calc(100vw-2rem)] max-w-lg sm:w-full">
           <AlertDialogHeader>
             <AlertDialogTitle className="flex items-center gap-2">
-              <AlertTriangle size={20} className="text-destructive" />
-              Reiniciar inventário?
+              <AlertTriangle size={20} className="text-destructive" /> Reiniciar inventário?
             </AlertDialogTitle>
             <AlertDialogDescription>
               {feitos > 0
@@ -441,15 +421,53 @@ function InventarioSetor() {
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={reiniciar}
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-            >
+            <AlertDialogAction onClick={reiniciar} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
               Reiniciar inventário
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+    </div>
+  );
+}
+
+function SetorCombobox({ setores, value, onChange }: { setores: Setor[]; value: string; onChange: (v: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const ref = useRef<HTMLDivElement>(null);
+
+  const selected = setores.find(s => s.id === value);
+  const filtered = setores.filter(s => s.nome.toLowerCase().includes(search.toLowerCase()));
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  return (
+    <div ref={ref} className="relative w-full">
+      <Button type="button" variant="outline" className="w-full justify-between font-normal" onClick={() => { setOpen(!open); setSearch(""); }}>
+        <span className="truncate">{selected ? selected.nome : "Selecione um setor..."}</span>
+        <ChevronDown size={16} className="shrink-0 text-muted-foreground" />
+      </Button>
+      {open && (
+        <div className="absolute z-[110] mt-1 w-full rounded-md border bg-popover shadow-md">
+          <div className="p-2 border-b">
+            <Input placeholder="Pesquisar setor..." value={search} onChange={e => setSearch(e.target.value)} autoFocus className="h-8" />
+          </div>
+          <div className="max-h-60 overflow-y-auto p-1">
+            {filtered.map(s => (
+              <button key={s.id} type="button" onClick={() => { onChange(s.id); setOpen(false); }} className="w-full text-left px-2 py-1.5 text-sm hover:bg-accent rounded-sm truncate">
+                {s.nome}
+              </button>
+            ))}
+            {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground py-2">Nenhum setor encontrado.</p>}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -484,7 +502,7 @@ function ScanCard({ scan, inDialog = false, setor, setores, destino, setDestino,
           <p className={inDialog ? "text-sm" : "mt-1 text-sm"}>
             O tombamento <span className="font-mono font-semibold">{scan.codigo}</span> não existe no sistema.
           </p>
-          <Button className="mt-3" size="lg" onClick={() => onCadastrar(scan.codigo)}><PackagePlus />Cadastrar equipamento</Button>
+          <Button className="mt-3 w-full sm:w-auto" size="lg" onClick={() => onCadastrar(scan.codigo)}><PackagePlus />Cadastrar equipamento</Button>
         </div>
       ) : (
         <div>
@@ -503,12 +521,17 @@ function ScanCard({ scan, inDialog = false, setor, setores, destino, setDestino,
             <div><div className="text-xs text-muted-foreground">Setor</div><div className="font-medium">{scan.kind === "ok" ? setor?.nome : scan.setorAtual?.nome ?? "—"}</div></div>
             <div><div className="text-xs text-muted-foreground">Usuário</div><div className="font-medium">{scan.equip.usuario || "—"}</div></div>
           </div>
+          
+          {/* 🔧 Seletor substituído pelo Combobox e layout mobile ajustado */}
           {scan.kind === "outro" && (
-            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-              <select value={destino} onChange={(e) => setDestino(e.target.value)} className="h-12 flex-1 rounded-md border border-input bg-card px-3 text-sm">
-                {setores.map((s) => <option key={s.id} value={s.id}>{s.id === setor?.id ? `Este setor (${s.nome})` : s.nome}</option>)}
-              </select>
-              <Button size="lg" className="h-12" onClick={onTransfer}>{destino === setor?.id ? "Transferir para este setor" : "Transferir"}</Button>
+            <div className="mt-4 space-y-2">
+              <div className="space-y-1">
+                <label className="text-xs font-medium text-muted-foreground">Destino da transferência:</label>
+                <SetorCombobox setores={setores} value={destino} onChange={setDestino} />
+              </div>
+              <Button size="lg" className="w-full h-12" onClick={onTransfer}>
+                {destino === setor?.id ? "Transferir para este setor" : "Transferir"}
+              </Button>
             </div>
           )}
           <details className="mt-3"><summary className="cursor-pointer text-sm font-medium">Histórico do item</summary><div className="mt-2"><HistoricoList equipamentoId={scan.equip.id} /></div></details>
