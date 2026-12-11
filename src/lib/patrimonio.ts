@@ -12,7 +12,7 @@ export type Inventario = { id: string; setor_id: string; iniciado_em: string; fi
 export type InventarioItem = { id: string; inventario_id: string; equipamento_id: string; conferido_em: string; transferido: boolean };
 export type Historico = { id: string; equipamento_id: string | null; acao: string; detalhes: string | null; usuario_email: string | null; created_at: string };
 
-export const ESTADOS = ["Novo", "Bom", "Regular", "Ruim", "Inservível"];
+export const ESTADOS = ["Novo", "Bom", "Regular", "Ruim", "Inoperante"];
 
 const db = supabase as any;
 export { db };
