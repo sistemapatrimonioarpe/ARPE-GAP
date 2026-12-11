@@ -354,7 +354,7 @@ function InventarioSetor() {
             <li key={e.id} id={`item-${e.id}`} className={`flex items-center gap-3 p-3 ${ok ? "bg-success-soft/60" : ""}`}>
               <div className={`grid h-8 w-8 shrink-0 place-items-center rounded-md border-2 ${ok ? "border-success bg-success text-success-foreground" : "border-pending"}`}>{ok && <Check size={18} strokeWidth={3} />}</div>
               <div className="min-w-0 flex-1"><div className="font-mono text-sm font-semibold">{e.tombamento}</div><div className="truncate text-sm text-muted-foreground">{e.descricao || e.nome}{e.usuario && ` · ${e.usuario}`}</div></div>
-              {!ok && !finalizado && <Button size="sm" variant="ghost" onClick={() => { ultimaRef.current = { c: "", at: 0 }; processarLeitura(e.tombamento, "Lista"); }}>Conferir</Button>}
+              {!ok && !finalizado && <Button size="sm" variant="ghost" onClick={() => { ultimaRef.current = { c: "", at: 0 }; processarLeitura(e.tombamento, "Lista"); }}>Aprovar</Button>}
             </li>
           );
         })}
