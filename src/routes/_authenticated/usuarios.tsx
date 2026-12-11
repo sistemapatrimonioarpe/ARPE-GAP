@@ -1,7 +1,7 @@
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { KeyRound, Pencil, Plus } from "lucide-react";
 import { criarUsuario, editarUsuario, listarUsuarios, resetarSenha } from "@/lib/usuarios.functions";
@@ -10,14 +10,17 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 
 export const Route = createFileRoute("/_authenticated/usuarios")({
   beforeLoad: ({ context }) => { if (!context.isAdmin) throw redirect({ to: "/dashboard" }); },
-  head: () => ({ meta: [{ title: "Usuários do sistema" }, { name: "description", content: "Cadastro e gestão de usuários do sistema de patrimônio." }, { property: "og:title", content: "Usuários do sistema — Controle de Patrimônio" }, { property: "og:description", content: "Cadastro e gestão de usuários do sistema de patrimônio." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Usuários" }, { name: "description", content: "Cadastro e gestão de usuários do sistema de patrimônio." }, { property: "og:title", content: "Usuários do sistema — Controle de Patrimônio" }, { property: "og:description", content: "Cadastro e gestão de usuários do sistema de patrimônio." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Usuarios,
 });
 
 type U = { id: string; login: string; nome: string; ativo: boolean; role: "admin" | "usuario" };
+
+const ITEMS_PER_PAGE = 10;
 
 function Usuarios() {
   const { user } = Route.useRouteContext();
@@ -30,6 +33,17 @@ function Usuarios() {
   const [reset, setReset] = useState<U | null>(null);
   const [senha, setSenha] = useState("");
   const [loading, setLoading] = useState(false);
+  const [page, setPage] = useState(1);
+
+  const totalPages = Math.ceil((q.data?.length ?? 0) / ITEMS_PER_PAGE);
+  const paginatedUsers = useMemo(() => {
+    return (q.data ?? []).slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+  }, [q.data, page]);
+
+  const handlePageChange = (newPage: number) => {
+    setPage(newPage);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   async function salvar(e: React.FormEvent) {
     e.preventDefault(); if (!form) return;
@@ -40,6 +54,7 @@ function Usuarios() {
       toast.success("Usuário salvo"); setForm(null); q.refetch();
     } catch (err: any) { toast.error(err.message); } finally { setLoading(false); }
   }
+  
   async function doReset(e: React.FormEvent) {
     e.preventDefault(); if (!reset) return;
     setLoading(true);
@@ -57,8 +72,10 @@ function Usuarios() {
         <h1 className="text-2xl font-semibold">Usuários do sistema</h1>
         <Button onClick={() => setForm({ role: "usuario", ativo: true })}><Plus />Cadastrar usuário</Button>
       </div>
+      
       <div className="overflow-hidden rounded-xl border bg-card">
-        {(q.data ?? []).map((u) => (
+        {/* 🔧 Trocado (q.data ?? []).map por paginatedUsers.map */}
+        {paginatedUsers.map((u) => (
           <div key={u.id} className="flex flex-wrap items-center gap-3 border-b p-4 last:border-0">
             <div className="min-w-0 flex-1">
               <div className="font-medium">{u.nome}</div>
@@ -71,6 +88,9 @@ function Usuarios() {
           </div>
         ))}
       </div>
+
+      {/* 🔧 Controles de Paginação */}
+      <PaginationControls page={page} totalPages={totalPages} onPageChange={handlePageChange} />
 
       {form && (
         <Dialog open onOpenChange={(o) => !o && setForm(null)}>
@@ -91,6 +111,7 @@ function Usuarios() {
           </DialogContent>
         </Dialog>
       )}
+
       {reset && (
         <Dialog open onOpenChange={(o) => !o && setReset(null)}>
           <DialogContent>

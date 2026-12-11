@@ -12,6 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { PaginationControls } from "@/components/ui/pagination-controls"; // 🔧 Importação
 
 export const Route = createFileRoute("/_authenticated/equipamentos")({
   head: () => ({ meta: [{ title: "Equipamentos" }, { name: "description", content: "Tombamentos: busca, cadastro, importação e exportação." }] }),
@@ -20,6 +21,7 @@ export const Route = createFileRoute("/_authenticated/equipamentos")({
 });
 
 const ALL = "__all";
+const ITEMS_PER_PAGE = 20;
 
 function Sel({ value, onChange, options, className = "" }: { value: string; onChange: (v: string) => void; options: [string, string][]; className?: string }) {
   return (
@@ -44,15 +46,27 @@ function Equipamentos() {
   const [edit, setEdit] = useState<Partial<Equipamento> | null>(null);
   const [ficha, setFicha] = useState<Equipamento | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [page, setPage] = useState(1); // 🔧 Estado da página
 
   const setorMap = useMemo(() => new Map((q.data?.se ?? []).map((s) => [s.id, s])), [q.data]);
   const tipos = useMemo(() => [...new Set((q.data?.eq ?? []).map((e) => e.nome))].sort(), [q.data]);
+  
   const lista = useMemo(() => {
     const t = busca.toLowerCase();
     return (q.data?.eq ?? []).filter((e) =>
       (fSetor === ALL || e.setor_id === fSetor) && (fTipo === ALL || e.nome === fTipo) && (fEstado === ALL || e.estado === fEstado) &&
       (!t || [e.tombamento, e.nome, e.descricao, e.usuario].some((x) => x?.toLowerCase().includes(t))));
   }, [q.data, busca, fSetor, fTipo, fEstado]);
+
+  useEffect(() => { setPage(1); }, [busca, fSetor, fTipo, fEstado]);
+
+  const totalPages = Math.ceil(lista.length / ITEMS_PER_PAGE);
+  const paginatedLista = lista.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+
+  const handlePageChange = (newPage: number) => {
+    setPage(newPage);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   function doExport(kind: "csv" | "xlsx") {
     exportRows(lista.map((e) => ({
@@ -91,31 +105,35 @@ function Equipamentos() {
       </div>
 
       {(!q.data && !q.error) ? <Loading /> : q.error ? <ErrorBox error={q.error} /> : lista.length === 0 ? <Empty>Nenhum equipamento encontrado.</Empty> : (
-        <div className="overflow-x-auto rounded-2xl border bg-card">
-          <table className="w-full text-sm md:min-w-[720px]">
-            <thead className="hidden bg-muted text-left text-xs uppercase text-muted-foreground md:table-header-group">
-              <tr><th className="p-3">Tombamento</th><th className="p-3">Descrição</th><th className="p-3">Setor</th><th className="p-3">Responsável</th><th className="p-3">Estado</th><th className="p-3" /></tr>
-            </thead>
-            <tbody className="divide-y">
-              {lista.slice(0, 500).map((e) => (
-                <tr key={e.id} onClick={() => setFicha(e)} className="flex cursor-pointer flex-wrap items-center gap-x-3 p-3 hover:bg-muted/50 md:table-row md:p-0">
-                  <td className="font-mono font-semibold md:p-3">{e.tombamento}</td>
-                  <td className="w-full md:w-auto md:min-w-0 md:p-3"><span className="block truncate md:max-w-xs lg:max-w-sm">{e.descricao || "—"}</span></td>
-                  <td className="text-muted-foreground md:p-3">{e.setor_id ? setorMap.get(e.setor_id)?.sigla || setorMap.get(e.setor_id)?.nome : "Sem setor"}</td>
-                  <td className="text-muted-foreground md:p-3"><span className="block truncate md:max-w-[14ch]">{e.usuario || "—"}</span></td>
-                  <td className="md:p-3"><span className="rounded-md bg-accent px-2 py-0.5 text-xs">{e.estado}</span></td>
-                  <td className="ml-auto md:p-3" onClick={(ev) => ev.stopPropagation()}>
-                    <div className="flex shrink-0 justify-end gap-1">
-                      <Button size="icon" variant="ghost" onClick={() => setEdit(e)} aria-label="Editar"><Pencil /></Button>
-                      <Button size="icon" variant="ghost" className="text-destructive" onClick={() => remove(e)} aria-label="Excluir"><Trash2 /></Button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          {lista.length > 500 && <p className="p-3 text-center text-xs text-muted-foreground">Mostrando 500 de {lista.length}. Use a busca para refinar.</p>}
-        </div>
+        <>
+          <div className="overflow-x-auto rounded-2xl border bg-card">
+            <table className="w-full text-sm md:min-w-[720px]">
+              <thead className="hidden bg-muted text-left text-xs uppercase text-muted-foreground md:table-header-group">
+                <tr><th className="p-3">Tombamento</th><th className="p-3">Descrição</th><th className="p-3">Setor</th><th className="p-3">Responsável</th><th className="p-3">Estado</th><th className="p-3" /></tr>
+              </thead>
+              <tbody className="divide-y">
+                {/* 🔧 Trocado 'lista.slice(0, 500)' por 'paginatedLista' */}
+                {paginatedLista.map((e) => (
+                  <tr key={e.id} onClick={() => setFicha(e)} className="flex cursor-pointer flex-wrap items-center gap-x-3 p-3 hover:bg-muted/50 md:table-row md:p-0">
+                    <td className="font-mono font-semibold md:p-3">{e.tombamento}</td>
+                    <td className="w-full md:w-auto md:min-w-0 md:p-3"><span className="block truncate md:max-w-xs lg:max-w-sm">{e.descricao || "—"}</span></td>
+                    <td className="text-muted-foreground md:p-3">{e.setor_id ? setorMap.get(e.setor_id)?.sigla || setorMap.get(e.setor_id)?.nome : "Sem setor"}</td>
+                    <td className="text-muted-foreground md:p-3"><span className="block truncate md:max-w-[14ch]">{e.usuario || "—"}</span></td>
+                    <td className="md:p-3"><span className="rounded-md bg-accent px-2 py-0.5 text-xs">{e.estado}</span></td>
+                    <td className="ml-auto md:p-3" onClick={(ev) => ev.stopPropagation()}>
+                      <div className="flex shrink-0 justify-end gap-1">
+                        <Button size="icon" variant="ghost" onClick={() => setEdit(e)} aria-label="Editar"><Pencil /></Button>
+                        <Button size="icon" variant="ghost" className="text-destructive" onClick={() => remove(e)} aria-label="Excluir"><Trash2 /></Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {/* 🔧 Controles de Paginação */}
+          <PaginationControls page={page} totalPages={totalPages} onPageChange={handlePageChange} />
+        </>
       )}
 
       <EquipamentoDialog value={edit} setores={q.data?.se ?? []} onClose={() => setEdit(null)} />
