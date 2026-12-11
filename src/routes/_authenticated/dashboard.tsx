@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router"; // 🔧 Importação do Link
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { PolarAngleAxis, RadialBar, RadialBarChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -70,7 +70,7 @@ function Dashboard() {
         }
       }
       out.push(h);
-      if (out.length >= 15) break;
+      if (out.length >= 10) break;
     }
     return out;
   }, [q.data]);
@@ -78,22 +78,21 @@ function Dashboard() {
   if (q.error) return <ErrorBox error={q.error} />;
   if (!q.data || !charts) return <Loading />;
   const { eq, se, inv } = q.data;
-  const eqName = new Map(eq.map((e) => [e.id, `${e.tombamento} · ${e.nome}`]));
+  const eqName = new Map(eq.map((e) => [e.id, `${e.tombamento} · ${e.descricao || e.nome}`]));
 
   return (
-    // 🔧 Removido max-w e mx-auto. Agora preenche 100% como o Mapa Geral.
     <div className="space-y-6">
       <PageHeader title="Painel" subtitle="Visão geral do patrimônio" />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Stat icon={Package} label="Equipamentos" value={eq.length} />
-        <Stat icon={Building2} label="Setores" value={se.length} />
-        <Stat icon={ClipboardCheck} label="Inventários em andamento" value={inv.filter((i) => !i.finalizado_em).length} />
+        {/* 🔧 Passando a prop 'to' para cada KPI */}
+        <Stat icon={Package} label="Equipamentos" value={eq.length} to="/equipamentos" />
+        <Stat icon={Building2} label="Setores" value={se.length} to="/setores" />
+        <Stat icon={ClipboardCheck} label="Inventários em andamento" value={inv.filter((i) => !i.finalizado_em).length} to="/inventario" />
       </div>
 
       <Progresso data={charts} />
 
-      {/* min-w-0 previne que gráficos forcem a coluna a esticar */}
       <div className="grid min-w-0 gap-4 lg:grid-cols-2">
         <Panel title="Equipamentos por setor" className="min-w-0 lg:col-span-2">
           <SectorEquipmentChart data={charts.porSetor} />
@@ -129,9 +128,12 @@ function Dashboard() {
   );
 }
 
-function Stat({ icon: Icon, label, value }: { icon: any; label: string; value: number }) {
+function Stat({ icon: Icon, label, value, to }: { icon: any; label: string; value: number; to: string }) {
   return (
-    <div className="flex min-w-0 items-center gap-4 rounded-2xl border bg-card p-5">
+    <Link 
+      to={to} 
+      className="flex min-w-0 items-center gap-4 rounded-2xl border bg-card p-5 transition-colors hover:bg-muted/50 hover:border-primary/50"
+    >
       <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent text-accent-foreground">
         <Icon />
       </div>
@@ -139,7 +141,7 @@ function Stat({ icon: Icon, label, value }: { icon: any; label: string; value: n
         <div className="text-3xl font-semibold tabular-nums">{value}</div>
         <div className="truncate text-sm text-muted-foreground">{label}</div>
       </div>
-    </div>
+    </Link>
   );
 }
 

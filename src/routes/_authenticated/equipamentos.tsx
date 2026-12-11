@@ -12,7 +12,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { PaginationControls } from "@/components/ui/pagination-controls"; // 🔧 Importação
+import { PaginationControls } from "@/components/ui/pagination-controls";
 
 export const Route = createFileRoute("/_authenticated/equipamentos")({
   head: () => ({ meta: [{ title: "Equipamentos" }, { name: "description", content: "Tombamentos: busca, cadastro, importação e exportação." }] }),
@@ -41,24 +41,35 @@ function Equipamentos() {
   const search = Route.useSearch();
   const [fSetor, setFSetor] = useState(search.setor ?? ALL);
   useEffect(() => { if (search.setor) setFSetor(search.setor); }, [search.setor]);
-  const [fTipo, setFTipo] = useState(ALL);
+  
+  // 🔧 Trocado fTipo por fResponsavel
+  const [fResponsavel, setFResponsavel] = useState(ALL);
+  
   const [fEstado, setFEstado] = useState(ALL);
   const [edit, setEdit] = useState<Partial<Equipamento> | null>(null);
   const [ficha, setFicha] = useState<Equipamento | null>(null);
   const [importOpen, setImportOpen] = useState(false);
-  const [page, setPage] = useState(1); // 🔧 Estado da página
+  const [page, setPage] = useState(1);
 
   const setorMap = useMemo(() => new Map((q.data?.se ?? []).map((s) => [s.id, s])), [q.data]);
-  const tipos = useMemo(() => [...new Set((q.data?.eq ?? []).map((e) => e.nome))].sort(), [q.data]);
+  
+  // 🔧 Lista de responsáveis únicos
+  const responsaveis = useMemo(() => {
+    const set = new Set((q.data?.eq ?? []).map((e) => e.usuario).filter((u): u is string => !!u));
+    return Array.from(set).sort();
+  }, [q.data]);
   
   const lista = useMemo(() => {
     const t = busca.toLowerCase();
     return (q.data?.eq ?? []).filter((e) =>
-      (fSetor === ALL || e.setor_id === fSetor) && (fTipo === ALL || e.nome === fTipo) && (fEstado === ALL || e.estado === fEstado) &&
+      (fSetor === ALL || e.setor_id === fSetor) && 
+      (fResponsavel === ALL || e.usuario === fResponsavel) && // 🔧 Filtro por responsável
+      (fEstado === ALL || e.estado === fEstado) &&
       (!t || [e.tombamento, e.nome, e.descricao, e.usuario].some((x) => x?.toLowerCase().includes(t))));
-  }, [q.data, busca, fSetor, fTipo, fEstado]);
+  }, [q.data, busca, fSetor, fResponsavel, fEstado]);
 
-  useEffect(() => { setPage(1); }, [busca, fSetor, fTipo, fEstado]);
+  // 🔧 Reseta a página se o filtro de responsável mudar
+  useEffect(() => { setPage(1); }, [busca, fSetor, fResponsavel, fEstado]);
 
   const totalPages = Math.ceil(lista.length / ITEMS_PER_PAGE);
   const paginatedLista = lista.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
@@ -100,7 +111,15 @@ function Equipamentos() {
           <Input placeholder="Buscar tombamento, descrição, responsável..." value={busca} onChange={(e) => setBusca(e.target.value)} className="h-11 w-full pl-10" />
         </div>
         <Sel value={fSetor} onChange={setFSetor} className="w-full" options={[[ALL, "Todos os setores"], ...(q.data?.se ?? []).map((s) => [s.id, s.nome] as [string, string])]} />
-        <Sel value={fTipo} onChange={setFTipo} className="w-full" options={[[ALL, "Todos os tipos"], ...tipos.map((t) => [t, t] as [string, string])]} />
+        
+        {/* 🔧 Dropdown de Responsáveis substituindo o de Tipos */}
+        <Sel 
+          value={fResponsavel} 
+          onChange={setFResponsavel} 
+          className="w-full" 
+          options={[[ALL, "Todos os responsáveis"], ...responsaveis.map((r) => [r, r] as [string, string])]} 
+        />
+        
         <Sel value={fEstado} onChange={setFEstado} className="w-full" options={[[ALL, "Todos os estados"], ...ESTADOS.map((t) => [t, t] as [string, string])]} />
       </div>
 
@@ -112,7 +131,6 @@ function Equipamentos() {
                 <tr><th className="p-3">Tombamento</th><th className="p-3">Descrição</th><th className="p-3">Setor</th><th className="p-3">Responsável</th><th className="p-3">Estado</th><th className="p-3" /></tr>
               </thead>
               <tbody className="divide-y">
-                {/* 🔧 Trocado 'lista.slice(0, 500)' por 'paginatedLista' */}
                 {paginatedLista.map((e) => (
                   <tr key={e.id} onClick={() => setFicha(e)} className="flex cursor-pointer flex-wrap items-center gap-x-3 p-3 hover:bg-muted/50 md:table-row md:p-0">
                     <td className="font-mono font-semibold md:p-3">{e.tombamento}</td>
@@ -131,7 +149,6 @@ function Equipamentos() {
               </tbody>
             </table>
           </div>
-          {/* 🔧 Controles de Paginação */}
           <PaginationControls page={page} totalPages={totalPages} onPageChange={handlePageChange} />
         </>
       )}
@@ -163,7 +180,6 @@ export function EquipamentoDialog({ value, setores, onClose }: { value: Partial<
   }
   return (
     <Dialog open={value !== null} onOpenChange={(o) => !o && close()}>
-      {/* 🔧 Mantido o DialogContent original do shadcn, sem forçar w-[calc] */}
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader><DialogTitle>{value?.id ? "Editar equipamento" : "Novo equipamento"}</DialogTitle></DialogHeader>
         <div className="min-w-0 space-y-3">
@@ -172,7 +188,6 @@ export function EquipamentoDialog({ value, setores, onClose }: { value: Partial<
           <div className="space-y-1"><Label>Descrição</Label><Textarea className="w-full min-w-0" value={v.descricao ?? ""} onChange={(e) => setForm({ ...form, descricao: e.target.value })} /></div>
           <div className="space-y-1"><Label>Responsável</Label><Input className="h-11 w-full" value={v.usuario ?? ""} onChange={(e) => setForm({ ...form, usuario: e.target.value })} /></div>
           
-          {/* 🔧 Grid adaptativo: empilha no mobile, lado a lado no desktop */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1"><Label>Estado</Label><Sel className="w-full" value={v.estado ?? "Bom"} onChange={(x) => setForm({ ...form, estado: x })} options={ESTADOS.map((t) => [t, t])} /></div>
             <div className="space-y-1"><Label>Setor</Label><Sel className="w-full" value={v.setor_id ?? ""} onChange={(x) => setForm({ ...form, setor_id: x || null })} options={[["", "Sem setor"], ...setores.map((s) => [s.id, s.nome] as [string, string])]} /></div>
@@ -209,14 +224,14 @@ export function HistoricoList({ equipamentoId }: { equipamentoId: string }) {
 export function Ficha({ equip, setor, onClose }: { equip: Equipamento | null; setor?: Setor | undefined; onClose: () => void }) {
   return (
     <Dialog open={!!equip} onOpenChange={(o) => !o && onClose()}>
-      {/* 🔧 Mantido o DialogContent original do shadcn */}
       <DialogContent className="max-h-[90vh] overflow-y-auto">
         {equip && <>
-          <DialogHeader><DialogTitle className="break-words"><span className="font-mono">{equip.tombamento}</span> · {equip.nome}</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle className="break-words"><span className="font-mono">{equip.tombamento}</span> · {equip.descricao || equip.nome}</DialogTitle></DialogHeader>
           <dl className="grid grid-cols-2 gap-3 text-sm">
             {[["Setor", setor?.nome ?? "Sem setor"], ["Responsável", equip.usuario || "—"], ["Estado", equip.estado], ["Cadastrado em", fmtDate(equip.created_at)]].map(([k, val]) => (
               <div key={k} className="min-w-0"><dt className="text-xs text-muted-foreground">{k}</dt><dd className="break-words font-medium">{val}</dd></div>
             ))}
+            <div className="col-span-2"><dt className="text-xs text-muted-foreground">Nome</dt><dd className="break-words">{equip.nome || "—"}</dd></div>
             <div className="col-span-2"><dt className="text-xs text-muted-foreground">Descrição</dt><dd className="break-words">{equip.descricao || "—"}</dd></div>
           </dl>
           <h3 className="mt-2 font-semibold">Histórico</h3>
