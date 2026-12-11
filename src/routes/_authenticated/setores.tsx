@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { toast } from "sonner";
 import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
 import { db, fetchAll, useRealtime, type Equipamento, type Setor } from "@/lib/patrimonio";
@@ -9,14 +9,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PaginationControls } from "@/components/ui/pagination-controls";
 
 export const Route = createFileRoute("/_authenticated/setores")({
-  head: () => ({ meta: [{ title: "Setores" }, { name: "description", content: "Cadastro de setores e quantidade de equipamentos." }, { property: "og:title", content: "Setores — Controle de Patrimônio" }, { property: "og:description", content: "Cadastro de setores e quantidade de equipamentos." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Setores" }, { name: "description", content: "Cadastro de setores e quantidade de equipamentos." }] }),
   component: Setores,
 });
 
-const norm = (s?: string | null) =>
-  (s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const ITEMS_PER_PAGE = 12;
+const norm = (s?: string | null) => (s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 function Setores() {
   useRealtime(["setores", "equipamentos"], [["setores-page"]]);
@@ -26,17 +27,24 @@ function Setores() {
   });
   const [edit, setEdit] = useState<Partial<Setor> | null>(null);
   const [busca, setBusca] = useState("");
+  const [page, setPage] = useState(1);
 
   const setoresFiltrados = useMemo(() => {
     const lista = q.data?.se ?? [];
     const t = norm(busca).trim();
     if (!t) return lista;
-    return lista.filter((s) =>
-      norm(s.nome).includes(t) ||
-      norm(s.sigla).includes(t) ||
-      norm(s.responsavel).includes(t)
-    );
+    return lista.filter((s) => norm(s.nome).includes(t) || norm(s.sigla).includes(t) || norm(s.responsavel).includes(t));
   }, [q.data, busca]);
+
+  useEffect(() => { setPage(1); }, [busca]);
+
+  const totalPages = Math.ceil(setoresFiltrados.length / ITEMS_PER_PAGE);
+  const paginatedSetores = setoresFiltrados.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+
+  const handlePageChange = (newPage: number) => {
+    setPage(newPage);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
 
   const temDados = (q.data?.se.length ?? 0) > 0;
   const filtrando = busca.trim().length > 0;
@@ -48,39 +56,20 @@ function Setores() {
   }
 
   return (
-    // 🔧 w-full para garantir que não ultrapasse o container pai no mobile
     <div className="w-full">
-      <PageHeader
-        title="Setores"
-        subtitle={temDados && filtrando ? `${setoresFiltrados.length} de ${q.data!.se.length} setores` : "Unidades e responsáveis"}
-        // 🔧 Envolvendo o botão em um flex para não estourar a tela em mobile caso o PageHeader não tenha flex-wrap
-        actions={
-          <div className="flex w-full justify-end sm:w-auto">
-            <Button size="lg" onClick={() => setEdit({})} className="w-full sm:w-auto"><Plus />Novo setor</Button>
-          </div>
-        }
-      />
+      <PageHeader title="Setores" subtitle={temDados && filtrando ? `${setoresFiltrados.length} de ${q.data!.se.length} setores` : "Unidades e responsáveis"} actions={
+        <div className="flex w-full justify-end sm:w-auto">
+          <Button size="lg" onClick={() => setEdit({})} className="w-full sm:w-auto"><Plus />Novo setor</Button>
+        </div>
+      } />
 
       {(!q.data && !q.error) ? <Loading /> : q.error ? <ErrorBox error={q.error} /> : !temDados ? <Empty>Nenhum setor cadastrado.</Empty> : (
         <>
-          {/* Barra de busca: w-full no mobile, max-w-md no desktop */}
           <div className="relative mb-4 w-full max-w-md">
             <Search className="absolute left-3 top-3 text-muted-foreground" size={18} aria-hidden />
-            <Input
-              placeholder="Buscar por nome, sigla ou responsável..."
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              className="h-11 w-full pl-10 pr-10"
-              aria-label="Buscar setores"
-              autoComplete="off"
-            />
+            <Input placeholder="Buscar por nome, sigla ou responsável..." value={busca} onChange={(e) => setBusca(e.target.value)} className="h-11 w-full pl-10 pr-10" autoComplete="off" />
             {busca && (
-              <button
-                type="button"
-                onClick={() => setBusca("")}
-                aria-label="Limpar busca"
-                className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
-              >
+              <button type="button" onClick={() => setBusca("")} className="absolute right-2 top-2 grid h-7 w-7 place-items-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground">
                 <X size={16} />
               </button>
             )}
@@ -89,28 +78,31 @@ function Setores() {
           {setoresFiltrados.length === 0 ? (
             <Empty>Nenhum setor encontrado para “{busca}”.</Empty>
           ) : (
-            // 🔧 grid-cols-1 explícito: no mobile empilha 1 por linha
-            <div className="grid grid-cols-1 min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {setoresFiltrados.map((s) => {
-                const n = q.data!.eq.filter((e) => e.setor_id === s.id).length;
-                return (
-                  // 🔧 overflow-hidden no card + break-words no texto para travar a largura
-                  <div key={s.id} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card p-5">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 flex-1">
-                        <div className="break-words font-semibold leading-tight">{s.nome}</div>
-                        <div className="break-words text-sm text-muted-foreground mt-1">{s.sigla || "—"} · {s.responsavel || "Sem responsável"}</div>
+            <>
+              <div className="grid grid-cols-1 min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                {/* 🔧 map em paginatedSetores */}
+                {paginatedSetores.map((s) => {
+                  const n = q.data!.eq.filter((e) => e.setor_id === s.id).length;
+                  return (
+                    <div key={s.id} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border bg-card p-5">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="break-words font-semibold leading-tight">{s.nome}</div>
+                          <div className="break-words text-sm text-muted-foreground mt-1">{s.sigla || "—"} · {s.responsavel || "Sem responsável"}</div>
+                        </div>
+                        <div className="shrink-0 rounded-lg bg-accent px-3 py-1 text-sm font-semibold tabular-nums text-accent-foreground">{n}</div>
                       </div>
-                      <div className="shrink-0 rounded-lg bg-accent px-3 py-1 text-sm font-semibold tabular-nums text-accent-foreground">{n}</div>
+                      <div className="mt-4 flex flex-wrap gap-2">
+                        <Button variant="outline" size="sm" onClick={() => setEdit(s)}><Pencil />Editar</Button>
+                        <Button variant="ghost" size="sm" className="text-destructive" onClick={() => remove(s)}><Trash2 />Excluir</Button>
+                      </div>
                     </div>
-                    <div className="mt-4 flex flex-wrap gap-2">
-                      <Button variant="outline" size="sm" onClick={() => setEdit(s)}><Pencil />Editar</Button>
-                      <Button variant="ghost" size="sm" className="text-destructive" onClick={() => remove(s)}><Trash2 />Excluir</Button>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                  );
+                })}
+              </div>
+              {/* 🔧 Controles */}
+              <PaginationControls page={page} totalPages={totalPages} onPageChange={handlePageChange} />
+            </>
           )}
         </>
       )}
