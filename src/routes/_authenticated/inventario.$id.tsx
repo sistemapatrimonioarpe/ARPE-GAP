@@ -167,13 +167,21 @@ function InventarioSetor() {
     } catch (err: any) { toast.error("Erro ao ler a foto: " + err.message); }
   }
 
-  async function transferir() {
+    async function transferir() {
     if (scan?.kind !== "outro" || !d) return;
     const alvo = d.setores.find((s) => s.id === destino);
-    const { error } = await db.from("equipamentos").update({ setor_id: destino, updated_at: new Date().toISOString() }).eq("id", scan.equip.id);
+    
+    const { error } = await db.from("equipamentos").update({ 
+      setor_id: destino, 
+      usuario: alvo?.responsavel || null,
+      updated_at: new Date().toISOString() 
+    }).eq("id", scan.equip.id);
+    
     if (error) return void toast.error(error.message);
-    await logHistorico(scan.equip.id, "Transferência", `De ${scan.setorAtual?.nome ?? "sem setor"} para ${alvo?.nome}`);
-    const e = { ...scan.equip, setor_id: destino };
+    
+    await logHistorico(scan.equip.id, "Transferência", `De ${scan.setorAtual?.nome ?? "sem setor"} para ${alvo?.nome}. Responsável: ${alvo?.responsavel || "Não informado"}`);
+    
+    const e = { ...scan.equip, setor_id: destino, usuario: alvo?.responsavel || null };
     if (destino === d.inv.setor_id) {
       await conferir(e, true); feedback(true);
       setUltimo({ bruto: scan.lido, metodo: "Lista", resultado: `Transferido e conferido · ${e.tombamento}`, tom: "ok" });
