@@ -190,7 +190,17 @@ export function EquipamentoDialog({ value, setores, onClose }: { value: Partial<
           
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1"><Label>Estado</Label><Sel className="w-full" value={v.estado ?? "Bom"} onChange={(x) => setForm({ ...form, estado: x })} options={ESTADOS.map((t) => [t, t])} /></div>
-            <div className="space-y-1"><Label>Setor</Label><Sel className="w-full" value={v.setor_id ?? ""} onChange={(x) => setForm({ ...form, setor_id: x || null })} options={[["", "Sem setor"], ...setores.map((s) => [s.id, s.nome] as [string, string])]} /></div>
+            <div className="space-y-1"><Label>Setor</Label>
+              <Sel 
+                className="w-full" 
+                value={v.setor_id ?? ""} 
+                onChange={(x) => {
+                  const setorAlvo = setores.find(s => s.id === x);
+                  setForm({ ...form, setor_id: x || null, usuario: setorAlvo?.responsavel || "" });
+                }} 
+                options={[["", "Sem setor"], ...setores.map((s) => [s.id, s.nome] as [string, string])]} 
+              />
+            </div>
           </div>
         </div>
         <DialogFooter><Button size="lg" onClick={save} disabled={saving}>Salvar</Button></DialogFooter>
@@ -276,14 +286,24 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void })
     const r = { importados: 0, atualizados: 0, ignorados: 0, erros: [] as string[] };
     try {
       const setores = await fetchAll<Setor>("setores");
+      
       const sMap = new Map(setores.map((s) => [s.nome.trim().toLowerCase(), s.id]));
+      const sObj = new Map(setores.map((s) => [s.id, s]));
+      
       const existing = new Map((await fetchAll<Equipamento>("equipamentos")).map((e) => [e.tombamento, e]));
       const get = (row: Record<string, unknown>, c: Campo) => (map[c] ? String(row[map[c]] ?? "").trim() : "");
+      
       for (const nome of new Set(rows.map((row) => get(row, "setor")).filter(Boolean))) {
         if (sMap.has(nome.toLowerCase())) continue;
         const { data, error } = await db.from("setores").insert({ nome }).select().single();
-        if (error) r.erros.push(`Setor "${nome}": ${error.message}`); else sMap.set(nome.toLowerCase(), data.id);
+        if (error) {
+          r.erros.push(`Setor "${nome}": ${error.message}`);
+        } else {
+          sMap.set(nome.toLowerCase(), data.id);
+          sObj.set(data.id, data as Setor);
+        }
       }
+      
       const novos: any[] = []; const seen = new Set<string>();
       for (const [i, row] of rows.entries()) {
         if (i % 25 === 0) await new Promise((res) => setTimeout(res, 0));
@@ -291,8 +311,24 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void })
         if (!tomb || !nome) { r.erros.push(`Linha ${i + 2}: tombamento ou nome vazio`); tick(); continue; }
         if (seen.has(tomb)) { r.erros.push(`Linha ${i + 2}: tombamento ${tomb} repetido na planilha`); tick(); continue; }
         seen.add(tomb);
+        
         const setorNome = get(row, "setor");
-        const payload: any = { tombamento: tomb, nome, descricao: get(row, "descricao") || null, usuario: get(row, "usuario") || null, setor_id: setorNome ? sMap.get(setorNome.toLowerCase()) ?? null : null };
+        const setorId = setorNome ? sMap.get(setorNome.toLowerCase()) ?? null : null;
+        
+        let usuarioFinal = get(row, "usuario") || null;
+        if (setorId) {
+          const setorObj = sObj.get(setorId);
+          usuarioFinal = setorObj?.responsavel || usuarioFinal;
+        }
+        
+        const payload: any = { 
+          tombamento: tomb, 
+          nome, 
+          descricao: get(row, "descricao") || null, 
+          usuario: usuarioFinal, 
+          setor_id: setorId 
+        };
+        
         const ex = existing.get(tomb);
         if (ex) {
           if (dup === "ignorar") { r.ignorados++; tick(); continue; }

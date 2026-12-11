@@ -80,7 +80,6 @@ function Setores() {
           ) : (
             <>
               <div className="grid grid-cols-1 min-w-0 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {/* 🔧 map em paginatedSetores */}
                 {paginatedSetores.map((s) => {
                   const n = q.data!.eq.filter((e) => e.setor_id === s.id).length;
                   return (
@@ -100,7 +99,6 @@ function Setores() {
                   );
                 })}
               </div>
-              {/* 🔧 Controles */}
               <PaginationControls page={page} totalPages={totalPages} onPageChange={handlePageChange} />
             </>
           )}
@@ -117,15 +115,24 @@ function SetorDialog({ value, onClose }: { value: Partial<Setor> | null; onClose
   const [saving, setSaving] = useState(false);
   const open = value !== null;
   const v = { ...value, ...form };
+  
   async function save() {
     if (!v.nome?.trim()) return void toast.error("Informe o nome");
     setSaving(true);
     const payload = { nome: v.nome.trim(), sigla: v.sigla || null, responsavel: v.responsavel || null };
+    
     const { error } = value?.id ? await db.from("setores").update(payload).eq("id", value.id) : await db.from("setores").insert(payload);
+    
+    // 🔧 Se o setor foi editado e o responsável mudou, atualiza todos os equipamentos dele.
+    if (!error && value?.id && value.responsavel !== payload.responsavel) {
+      await db.from("equipamentos").update({ usuario: payload.responsavel, updated_at: new Date().toISOString() }).eq("setor_id", value.id);
+    }
+
     setSaving(false);
     if (error) return void toast.error(error.code === "23505" ? "Já existe um setor com esse nome" : error.message);
     toast.success("Setor salvo"); setForm({}); onClose();
   }
+  
   return (
     <Dialog open={open} onOpenChange={(o) => { if (!o) { setForm({}); onClose(); } }}>
       <DialogContent>
