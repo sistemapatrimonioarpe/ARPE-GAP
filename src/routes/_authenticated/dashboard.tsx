@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router"; // 🔧 Importação do Link
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { PolarAngleAxis, RadialBar, RadialBarChart, Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -54,7 +54,9 @@ function Dashboard() {
     const tot = andamento.reduce((a, x) => a + x.total, 0);
     const conf = andamento.reduce((a, x) => a + x.conferidos, 0);
     const geral = tot ? Math.round((conf / tot) * 100) : 0;
-    return { andamento, geral, conf, tot, porSetor, tipo: group((e) => e.nome) };
+    
+    // 🔧 Gráfico por Estado
+    return { andamento, geral, conf, tot, porSetor, estado: group((e) => e.estado) };
   }, [q.data]);
 
   const ultimosMovimentos = useMemo(() => {
@@ -85,7 +87,6 @@ function Dashboard() {
       <PageHeader title="Painel" subtitle="Visão geral do patrimônio" />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {/* 🔧 Passando a prop 'to' para cada KPI */}
         <Stat icon={Package} label="Equipamentos" value={eq.length} to="/equipamentos" />
         <Stat icon={Building2} label="Setores" value={se.length} to="/setores" />
         <Stat icon={ClipboardCheck} label="Inventários em andamento" value={inv.filter((i) => !i.finalizado_em).length} to="/inventario" />
@@ -93,14 +94,17 @@ function Dashboard() {
 
       <Progresso data={charts} />
 
-      <div className="grid min-w-0 gap-4 lg:grid-cols-2">
-        <Panel title="Equipamentos por setor" className="min-w-0 lg:col-span-2">
+      {/* 🔧 Grid de 2 colunas com items-stretch para alinhar as alturas */}
+      <div className="grid items-stretch min-w-0 gap-4 lg:grid-cols-2">
+        <Panel title="Equipamentos por setor">
           <SectorEquipmentChart data={charts.porSetor} />
         </Panel>
-        <div className="min-w-0">
-          <Donut title="Por tipo" data={charts.tipo} />
-        </div>
-        <div className="min-w-0">
+        
+        <Panel title="Por estado">
+          <Donut data={charts.estado} />
+        </Panel>
+        
+        <div className="min-w-0 lg:col-span-2">
           <MovementCard equipamentos={eq} setores={se} inventarios={inv} />
         </div>
       </div>
@@ -145,34 +149,32 @@ function Stat({ icon: Icon, label, value, to }: { icon: any; label: string; valu
   );
 }
 
+// 🔧 Panel agora usa flex-col e flex-1 para esticar os filhos
 function Panel({ title, children, className = "" }: { title: string; children: React.ReactNode; className?: string }) {
   return (
-    <section className={`min-w-0 rounded-2xl border bg-card p-5 ${className}`}>
-      <h2 className="mb-4 font-semibold">{title}</h2>
-      {children}
+    <section className={`min-w-0 flex flex-col h-full rounded-2xl border bg-card p-5 ${className}`}>
+      <h2 className="mb-4 shrink-0 font-semibold">{title}</h2>
+      <div className="flex-1 min-h-0 w-full">{children}</div>
     </section>
   );
 }
 
-function Donut({ title, data }: { title: string; data: { name: string; value: number }[] }) {
+// 🔧 Ajustado para altura h-[340px] (mesma altura do gráfico de setores)
+function Donut({ data }: { data: { name: string; value: number }[] }) {
+  if (data.length === 0) return <p className="text-sm text-muted-foreground">Sem dados.</p>;
+
   return (
-    <Panel title={title}>
-      {data.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Sem dados.</p>
-      ) : (
-        <div className="h-[260px] w-full min-w-0">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie data={data} dataKey="value" nameKey="name" innerRadius={55} outerRadius={90} paddingAngle={2}>
-                {data.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
-              </Pie>
-              <Tooltip />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
-            </PieChart>
-          </ResponsiveContainer>
-        </div>
-      )}
-    </Panel>
+    <div className="h-[340px] w-full min-w-0">
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie data={data} dataKey="value" nameKey="name" innerRadius={60} outerRadius={90} paddingAngle={2}>
+            {data.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}
+          </Pie>
+          <Tooltip />
+          <Legend wrapperStyle={{ fontSize: 12 }} />
+        </PieChart>
+      </ResponsiveContainer>
+    </div>
   );
 }
 
