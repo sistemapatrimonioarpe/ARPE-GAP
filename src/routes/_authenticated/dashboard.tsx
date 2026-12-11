@@ -109,25 +109,6 @@ function Dashboard() {
         </div>
       </div>
 
-      <Panel title="Últimos movimentos">
-        {ultimosMovimentos.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Nenhum movimento ainda.</p>
-        ) : (
-          <ul className="divide-y">
-            {ultimosMovimentos.map((h) => (
-              <li key={h.id} className="py-3 text-sm">
-                <div className="flex justify-between gap-2">
-                  <span className="min-w-0 truncate font-medium">{h.acao}</span>
-                  <span className="shrink-0 text-xs text-muted-foreground">{fmtDate(h.created_at)}</span>
-                </div>
-                <div className="break-words text-muted-foreground">
-                  {h.equipamento_id ? eqName.get(h.equipamento_id) : ""} {h.detalhes && `— ${h.detalhes}`}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Panel>
     </div>
   );
 }
