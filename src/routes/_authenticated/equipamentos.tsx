@@ -145,8 +145,8 @@ export function EquipamentoDialog({ value, setores, onClose }: { value: Partial<
   }
   return (
     <Dialog open={value !== null} onOpenChange={(o) => !o && close()}>
-      {/* 🔧 w-[calc(100vw-2rem)] impede que o modal estoure a tela no mobile */}
-      <DialogContent className="max-h-[90vh] w-[calc(100vw-2rem)] max-w-lg overflow-y-auto sm:w-full">
+      {/* 🔧 Mantido o DialogContent original do shadcn, sem forçar w-[calc] */}
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader><DialogTitle>{value?.id ? "Editar equipamento" : "Novo equipamento"}</DialogTitle></DialogHeader>
         <div className="min-w-0 space-y-3">
           <div className="space-y-1"><Label>Tombamento</Label><Input className="h-11 w-full font-mono" value={v.tombamento ?? ""} onChange={(e) => setForm({ ...form, tombamento: e.target.value })} /></div>
@@ -154,15 +154,13 @@ export function EquipamentoDialog({ value, setores, onClose }: { value: Partial<
           <div className="space-y-1"><Label>Descrição</Label><Textarea className="w-full min-w-0" value={v.descricao ?? ""} onChange={(e) => setForm({ ...form, descricao: e.target.value })} /></div>
           <div className="space-y-1"><Label>Responsável</Label><Input className="h-11 w-full" value={v.usuario ?? ""} onChange={(e) => setForm({ ...form, usuario: e.target.value })} /></div>
           
-          {/* 🔧 grid-cols-1 no mobile para não espremer os selects */}
+          {/* 🔧 Grid adaptativo: empilha no mobile, lado a lado no desktop */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div className="space-y-1"><Label>Estado</Label><Sel className="w-full" value={v.estado ?? "Bom"} onChange={(x) => setForm({ ...form, estado: x })} options={ESTADOS.map((t) => [t, t])} /></div>
             <div className="space-y-1"><Label>Setor</Label><Sel className="w-full" value={v.setor_id ?? ""} onChange={(x) => setForm({ ...form, setor_id: x || null })} options={[["", "Sem setor"], ...setores.map((s) => [s.id, s.nome] as [string, string])]} /></div>
           </div>
         </div>
-        <DialogFooter className="mt-4 sm:mt-0">
-          <Button size="lg" className="w-full sm:w-auto" onClick={save} disabled={saving}>Salvar</Button>
-        </DialogFooter>
+        <DialogFooter><Button size="lg" onClick={save} disabled={saving}>Salvar</Button></DialogFooter>
       </DialogContent>
     </Dialog>
   );
@@ -193,8 +191,8 @@ export function HistoricoList({ equipamentoId }: { equipamentoId: string }) {
 export function Ficha({ equip, setor, onClose }: { equip: Equipamento | null; setor?: Setor | undefined; onClose: () => void }) {
   return (
     <Dialog open={!!equip} onOpenChange={(o) => !o && onClose()}>
-      {/* 🔧 Mesma correção de largura aqui */}
-      <DialogContent className="max-h-[90vh] w-[calc(100vw-2rem)] max-w-lg overflow-y-auto sm:w-full">
+      {/* 🔧 Mantido o DialogContent original do shadcn */}
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         {equip && <>
           <DialogHeader><DialogTitle className="break-words"><span className="font-mono">{equip.tombamento}</span> · {equip.nome}</DialogTitle></DialogHeader>
           <dl className="grid grid-cols-2 gap-3 text-sm">
@@ -206,6 +204,129 @@ export function Ficha({ equip, setor, onClose }: { equip: Equipamento | null; se
           <h3 className="mt-2 font-semibold">Histórico</h3>
           <HistoricoList equipamentoId={equip.id} />
         </>}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const CAMPOS = [["tombamento", "Tombamento*"], ["descricao", "Descrição"], ["setor", "Setor"], ["usuario", "Responsável"], ["nome", "Estado*"]] as const;
+type Campo = (typeof CAMPOS)[number][0];
+
+function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [rows, setRows] = useState<Record<string, unknown>[]>([]);
+  const [cols, setCols] = useState<string[]>([]);
+  const [map, setMap] = useState<Record<Campo, string>>({ tombamento: "", nome: "", descricao: "", usuario: "", setor: "" });
+  const [dup, setDup] = useState<"ignorar" | "atualizar">("ignorar");
+  const [busy, setBusy] = useState(false);
+  const [prog, setProg] = useState(0);
+  const [report, setReport] = useState<{ importados: number; atualizados: number; ignorados: number; erros: string[] } | null>(null);
+
+  function reset() { setRows([]); setCols([]); setReport(null); setMap({ tombamento: "", nome: "", descricao: "", usuario: "", setor: "" }); }
+
+  async function onFile(f: File) {
+    try {
+      const wb = XLSX.read(await f.arrayBuffer());
+      const data = XLSX.utils.sheet_to_json<Record<string, unknown>>(wb.Sheets[wb.SheetNames[0]!]!, { defval: "" });
+      if (!data.length) return void toast.error("Planilha vazia");
+      const c = Object.keys(data[0]!);
+      setRows(data); setCols(c); setReport(null);
+      const guess = (keys: string[]) => c.find((x) => keys.some((k) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(k))) ?? "";
+      setMap({ tombamento: guess(["tomb", "patrim", "codigo"]), nome: guess(["nome", "item", "tipo"]), descricao: guess(["desc"]), usuario: guess(["usuar", "respons"]), setor: guess(["setor", "lotac", "local"]) });
+    } catch (e: any) { toast.error("Não foi possível ler o arquivo: " + e.message); }
+  }
+
+  async function run() {
+    if (!map.tombamento || !map.nome) return void toast.error("Mapeie ao menos tombamento e nome");
+    setBusy(true); setProg(0);
+    let done = 0; const total = rows.length || 1;
+    const tick = (n = 1) => { done += n; setProg(Math.min(100, Math.round((done / total) * 100))); };
+    const r = { importados: 0, atualizados: 0, ignorados: 0, erros: [] as string[] };
+    try {
+      const setores = await fetchAll<Setor>("setores");
+      const sMap = new Map(setores.map((s) => [s.nome.trim().toLowerCase(), s.id]));
+      const existing = new Map((await fetchAll<Equipamento>("equipamentos")).map((e) => [e.tombamento, e]));
+      const get = (row: Record<string, unknown>, c: Campo) => (map[c] ? String(row[map[c]] ?? "").trim() : "");
+      for (const nome of new Set(rows.map((row) => get(row, "setor")).filter(Boolean))) {
+        if (sMap.has(nome.toLowerCase())) continue;
+        const { data, error } = await db.from("setores").insert({ nome }).select().single();
+        if (error) r.erros.push(`Setor "${nome}": ${error.message}`); else sMap.set(nome.toLowerCase(), data.id);
+      }
+      const novos: any[] = []; const seen = new Set<string>();
+      for (const [i, row] of rows.entries()) {
+        if (i % 25 === 0) await new Promise((res) => setTimeout(res, 0));
+        const tomb = get(row, "tombamento"); const nome = get(row, "nome");
+        if (!tomb || !nome) { r.erros.push(`Linha ${i + 2}: tombamento ou nome vazio`); tick(); continue; }
+        if (seen.has(tomb)) { r.erros.push(`Linha ${i + 2}: tombamento ${tomb} repetido na planilha`); tick(); continue; }
+        seen.add(tomb);
+        const setorNome = get(row, "setor");
+        const payload: any = { tombamento: tomb, nome, descricao: get(row, "descricao") || null, usuario: get(row, "usuario") || null, setor_id: setorNome ? sMap.get(setorNome.toLowerCase()) ?? null : null };
+        const ex = existing.get(tomb);
+        if (ex) {
+          if (dup === "ignorar") { r.ignorados++; tick(); continue; }
+          const { error } = await db.from("equipamentos").update({ ...payload, updated_at: new Date().toISOString() }).eq("id", ex.id);
+          if (error) r.erros.push(`${tomb}: ${error.message}`); else r.atualizados++;
+          tick();
+        } else novos.push(payload);
+      }
+      for (let i = 0; i < novos.length; i += 500) {
+        const lote = novos.slice(i, i + 500);
+        const { data, error } = await db.from("equipamentos").insert(lote).select("id");
+        if (error) r.erros.push(`Lote ${i / 500 + 1}: ${error.message}`);
+        else {
+          r.importados += data.length;
+          const { data: u } = await (await import("@/integrations/supabase/client")).supabase.auth.getUser();
+          await db.from("historico").insert(data.map((d: any) => ({ equipamento_id: d.id, acao: "Importação", detalhes: "Cadastrado via planilha", usuario_email: u.user?.email ?? null })));
+        }
+        tick(lote.length);
+      }
+      setReport(r);
+    } catch (e: any) { toast.error(e.message); } finally { setBusy(false); }
+  }
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => { if (!o) { reset(); onClose(); } }}>
+      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
+        <DialogHeader><DialogTitle>Importar planilha</DialogTitle></DialogHeader>
+        {report ? (
+          <div className="space-y-3">
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="rounded-xl bg-success-soft p-3"><div className="text-2xl font-semibold">{report.importados}</div><div className="text-xs">Importados</div></div>
+              <div className="rounded-xl bg-accent p-3"><div className="text-2xl font-semibold">{report.atualizados}</div><div className="text-xs">Atualizados</div></div>
+              <div className="rounded-xl bg-muted p-3"><div className="text-2xl font-semibold">{report.ignorados}</div><div className="text-xs">Ignorados</div></div>
+            </div>
+            {report.erros.length > 0 && <div className="max-h-48 overflow-y-auto rounded-xl bg-destructive/10 p-3 text-xs text-destructive">
+              <div className="mb-1 font-semibold">{report.erros.length} erro(s)</div>{report.erros.map((e, i) => <div key={i}>{e}</div>)}</div>}
+            <DialogFooter><Button onClick={reset} variant="outline">Importar outra</Button></DialogFooter>
+          </div>
+        ) : !rows.length ? (
+          <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed p-10 text-center text-sm text-muted-foreground hover:bg-muted/50">
+            <Upload /> Selecione um arquivo .xlsx ou .csv
+            <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+          </label>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid gap-2 sm:grid-cols-3">
+              {CAMPOS.map(([k, l]) => (
+                <div key={k} className="space-y-1"><Label>{l}</Label>
+                  <Sel className="w-full" value={map[k]} onChange={(x) => setMap({ ...map, [k]: x })} options={[["", "— não importar —"], ...cols.map((c) => [c, c] as [string, string])]} /></div>
+              ))}
+              <div className="space-y-1"><Label>Tombamentos já existentes</Label>
+                <Sel className="w-full" value={dup} onChange={(x) => setDup(x as any)} options={[["ignorar", "Ignorar"], ["atualizar", "Atualizar"]]} /></div>
+            </div>
+            <div className="overflow-x-auto rounded-xl border">
+              <table className="w-full text-xs"><thead className="bg-muted"><tr>{CAMPOS.map(([k, l]) => <th key={k} className="p-2 text-left">{l}</th>)}</tr></thead>
+                <tbody>{rows.slice(0, 8).map((r, i) => <tr key={i} className="border-t">{CAMPOS.map(([k]) => <td key={k} className="p-2">{map[k] ? String(r[map[k]] ?? "") : ""}</td>)}</tr>)}</tbody></table>
+            </div>
+            <p className="text-xs text-muted-foreground">Pré-visualização das primeiras linhas · {rows.length} linhas no total. Setores inexistentes serão criados.</p>
+            {busy && (
+              <div className="space-y-1" role="progressbar" aria-valuenow={prog} aria-valuemin={0} aria-valuemax={100}>
+                <div className="flex justify-between text-xs"><span className="font-medium">Importando dados...</span><span className="tabular-nums">{prog}%</span></div>
+                <div className="h-3 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary transition-all duration-300" style={{ width: `${prog}%` }} /></div>
+              </div>
+            )}
+            <DialogFooter><Button variant="outline" disabled={busy} onClick={reset}>Trocar arquivo</Button><Button size="lg" onClick={run} disabled={busy}>{busy ? "Importando..." : `Importar ${rows.length} linhas`}</Button></DialogFooter>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );
