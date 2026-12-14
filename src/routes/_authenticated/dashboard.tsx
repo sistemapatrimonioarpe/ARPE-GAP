@@ -96,7 +96,7 @@ function Dashboard() {
 
       {/* 🔧 Grid de 2 colunas com items-stretch para alinhar as alturas */}
       <div className="grid items-stretch min-w-0 gap-4 lg:grid-cols-2">
-        <Panel title="Equipamentos por setor">
+        <Panel title="Bens por setor">
           <SectorEquipmentChart data={charts.porSetor} />
         </Panel>
         

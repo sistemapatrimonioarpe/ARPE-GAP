@@ -34,9 +34,9 @@ const setorQuery = (id: string) => queryOptions({
 export const Route = createFileRoute("/_authenticated/setores_/$id")({
   head: () => ({ meta: [
     { title: "Detalhes do setor" },
-    { name: "description", content: "Dados do setor, equipamentos vinculados e conferência de inventário." },
+    { name: "description", content: "Dados do setor, bens vinculados e conferência de inventário." },
     { property: "og:title", content: "Detalhes do setor — Patrimônio CTI · ARPE" },
-    { property: "og:description", content: "Dados do setor, equipamentos vinculados e conferência de inventário." },
+    { property: "og:description", content: "Dados do setor, bens vinculados e conferência de inventário." },
     { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
   ] }),
   validateSearch: (s: Record<string, unknown>): SetorSearch => {
@@ -114,7 +114,7 @@ function SetorDetail() {
     <div>
       <Button asChild variant="ghost" className="mb-4"><Link to="/setores"><ArrowLeft />Setores</Link></Button>
       
-      <PageHeader title={setor.nome} subtitle={`${setor.sigla ? `${setor.sigla} · ` : ""}${equipamentos.length} equipamentos`} actions={
+      <PageHeader title={setor.nome} subtitle={`${setor.sigla ? `${setor.sigla} · ` : ""}${equipamentos.length} bens`} actions={
         <Button size="lg" onClick={iniciar} disabled={busy}><Play />{busy ? "Abrindo..." : aberto ? "Continuar inventário" : "Iniciar inventário"}</Button>
       } />
       
@@ -135,7 +135,7 @@ function SetorDetail() {
         </Select>
       </div>
       
-      <p className="mb-3 text-sm text-muted-foreground">{lista.length} de {equipamentos.length} equipamentos</p>
+      <p className="mb-3 text-sm text-muted-foreground">{lista.length} de {equipamentos.length} bens</p>
       
       {lista.length === 0 ? <Empty>Nenhum equipamento encontrado.</Empty> : (
         <>

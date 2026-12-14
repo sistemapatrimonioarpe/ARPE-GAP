@@ -8,7 +8,7 @@ import { SectorEquipmentChart } from "@/components/SectorEquipmentChart";
 import { sectorChartData } from "@/lib/setores";
 
 export const Route = createFileRoute("/_authenticated/mapa")({
-  head: () => ({ meta: [{ title: "Mapa geral" }, { name: "description", content: "Visão geral dos equipamentos por setor." }, { property: "og:title", content: "Mapa geral — Controle de Patrimônio" }, { property: "og:description", content: "Visão geral dos equipamentos por setor." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
+  head: () => ({ meta: [{ title: "Mapa geral" }, { name: "description", content: "Visão geral dos bens por setor." }, { property: "og:title", content: "Mapa geral — Controle de Patrimônio" }, { property: "og:description", content: "Visão geral dos bens por setor." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
   component: Mapa,
 });
 
@@ -31,15 +31,15 @@ function Mapa() {
     <div className="space-y-5">
       <h1 className="text-2xl font-semibold">Mapa geral</h1>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="flex items-center gap-4 rounded-2xl border bg-card p-6"><Package className="text-primary" size={40} /><div><div className="text-4xl font-bold">{eq.length}</div><div className="text-sm text-muted-foreground">Equipamentos cadastrados</div></div></div>
+        <div className="flex items-center gap-4 rounded-2xl border bg-card p-6"><Package className="text-primary" size={40} /><div><div className="text-4xl font-bold">{eq.length}</div><div className="text-sm text-muted-foreground">Bens cadastrados</div></div></div>
         <div className="flex items-center gap-4 rounded-2xl border bg-card p-6"><Building2 className="text-primary" size={40} /><div><div className="text-4xl font-bold">{se.length}</div><div className="text-sm text-muted-foreground">Setores</div></div></div>
       </div>
       <section className="min-w-0 border-y py-5">
-        <h2 className="mb-4 font-semibold">Equipamentos por setor</h2>
+        <h2 className="mb-4 font-semibold">Bens por setor</h2>
         <SectorEquipmentChart data={sectorChartData(se, eq)} />
       </section>
-      {items.length === 0 ? <p className="text-muted-foreground">Nenhum equipamento vinculado a setores ainda.</p> : (
-        <div aria-label="Equipamentos por setor" className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {items.length === 0 ? <p className="text-muted-foreground">Nenhum bem vinculado a setores ainda.</p> : (
+        <div aria-label="Bens por setor" className="grid grid-cols-1 items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {items.map((r, i) => (
             <Button key={r.id} variant="ghost" asChild
               aria-label={`${r.nome}: ${r.n} equipamentos`}
