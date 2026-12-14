@@ -42,7 +42,6 @@ function Equipamentos() {
   const [fSetor, setFSetor] = useState(search.setor ?? ALL);
   useEffect(() => { if (search.setor) setFSetor(search.setor); }, [search.setor]);
   
-  // 🔧 Trocado fTipo por fResponsavel
   const [fResponsavel, setFResponsavel] = useState(ALL);
   
   const [fEstado, setFEstado] = useState(ALL);
@@ -53,7 +52,6 @@ function Equipamentos() {
 
   const setorMap = useMemo(() => new Map((q.data?.se ?? []).map((s) => [s.id, s])), [q.data]);
   
-  // 🔧 Lista de responsáveis únicos
   const responsaveis = useMemo(() => {
     const set = new Set((q.data?.eq ?? []).map((e) => e.usuario).filter((u): u is string => !!u));
     return Array.from(set).sort();
@@ -63,12 +61,11 @@ function Equipamentos() {
     const t = busca.toLowerCase();
     return (q.data?.eq ?? []).filter((e) =>
       (fSetor === ALL || e.setor_id === fSetor) && 
-      (fResponsavel === ALL || e.usuario === fResponsavel) && // 🔧 Filtro por responsável
+      (fResponsavel === ALL || e.usuario === fResponsavel) &&
       (fEstado === ALL || e.estado === fEstado) &&
       (!t || [e.tombamento, e.nome, e.descricao, e.usuario].some((x) => x?.toLowerCase().includes(t))));
   }, [q.data, busca, fSetor, fResponsavel, fEstado]);
 
-  // 🔧 Reseta a página se o filtro de responsável mudar
   useEffect(() => { setPage(1); }, [busca, fSetor, fResponsavel, fEstado]);
 
   const totalPages = Math.ceil(lista.length / ITEMS_PER_PAGE);
@@ -111,15 +108,12 @@ function Equipamentos() {
           <Input placeholder="Buscar tombamento, descrição, responsável..." value={busca} onChange={(e) => setBusca(e.target.value)} className="h-11 w-full pl-10" />
         </div>
         <Sel value={fSetor} onChange={setFSetor} className="w-full" options={[[ALL, "Todos os setores"], ...(q.data?.se ?? []).map((s) => [s.id, s.nome] as [string, string])]} />
-        
-        {/* 🔧 Dropdown de Responsáveis substituindo o de Tipos */}
         <Sel 
           value={fResponsavel} 
           onChange={setFResponsavel} 
           className="w-full" 
           options={[[ALL, "Todos os responsáveis"], ...responsaveis.map((r) => [r, r] as [string, string])]} 
         />
-        
         <Sel value={fEstado} onChange={setFEstado} className="w-full" options={[[ALL, "Todos os estados"], ...ESTADOS.map((t) => [t, t] as [string, string])]} />
       </div>
 
@@ -252,19 +246,117 @@ export function Ficha({ equip, setor, onClose }: { equip: Equipamento | null; se
   );
 }
 
-const CAMPOS = [["tombamento", "Tombamento*"], ["descricao", "Descrição"], ["setor", "Setor"], ["usuario", "Responsável"], ["nome", "Estado*"]] as const;
+// 🔧 CAMPOS reordenados + campo `estado` adicionado + label corrigida
+const CAMPOS = [
+  ["tombamento", "Tombamento*"],
+  ["nome", "Nome*"],
+  ["descricao", "Descrição"],
+  ["estado", "Estado"],
+  ["setor", "Setor"],
+  ["usuario", "Responsável"],
+] as const;
 type Campo = (typeof CAMPOS)[number][0];
+
+// 🔧 Normaliza o estado (case + acento) contra a lista oficial
+function normalizeEstado(raw: string): string | null {
+  const norm = raw.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  if (!norm) return null;
+  return ESTADOS.find((e) => e.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase() === norm) ?? null;
+}
+
+// 🔧 Gera planilha modelo com 2 abas (Dados + Instruções)
+function downloadTemplate() {
+  const headers = ["Tombamento", "Nome", "Descrição", "Estado", "Setor", "Responsável"];
+  const example = ["SUBSTITUA-ESTA-LINHA", "Tipo do equipamento", "Descrição do equipamento", "Bom", "", ""];
+  const wsData = XLSX.utils.aoa_to_sheet([headers, example]);
+  wsData["!cols"] = [{ wch: 30 }, { wch: 28 }, { wch: 42 }, { wch: 12 }, { wch: 28 }, { wch: 24 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, wsData, "Dados");
+
+  const instructions = [
+    ["📋 MODELO DE IMPORTAÇÃO — CONTROLE DE PATRIMÔNIO"],
+    [""],
+    ["⚠️ ATENÇÃO: Substitua ou apague a linha de exemplo (tombamento 'SUBSTITUA-ESTA-LINHA') antes de importar."],
+    ["Se você importar o arquivo como está, será criado 1 equipamento com esse tombamento (fácil de excluir depois)."],
+    [""],
+    ["━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"],
+    ["CAMPOS"],
+    ["━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"],
+    [""],
+    ["• Tombamento (obrigatório)"],
+    ["    Identificador único do bem. Recomendado: 000000.000000.0000 (16 dígitos)."],
+    ["    Exemplo: 410201.000122.2024"],
+    [""],
+    ["• Nome (obrigatório)"],
+    ["    Tipo do bem (não é modelo/marca). Ex.: Computador, Cadeira, Mesa, Monitor."],
+    [""],
+    ["• Descrição (opcional)"],
+    ["    Detalhes do bem: marca, modelo, número de série, características."],
+    ["    Exemplo: Dell Optiplex 7090 · i7 · 16GB · nº série ABC123"],
+    [""],
+    ["• Estado (opcional)"],
+    ["    Estado de conservação. Valores aceitos:"],
+    ["        Novo · Bom · Regular · Ruim · Inoperante"],
+    ["    Se vazio ou não reconhecido, será usado 'Bom' e um aviso aparecerá no relatório."],
+    [""],
+    ["• Setor (opcional)"],
+    ["    Nome do setor onde o bem está lotado."],
+    ["    Se não existir no sistema, será criado automaticamente."],
+    ["    ⚠️ Se informar Setor, o responsável do setor prevalece sobre a coluna 'Responsável'."],
+    [""],
+    ["• Responsável (opcional)"],
+    ["    Nome ou e-mail do responsável direto pelo bem."],
+    ["    Ignorado quando o Setor é informado (regra: responsável do equipamento = responsável do setor)."],
+    [""],
+    ["━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"],
+    ["REGRAS DE IMPORTAÇÃO"],
+    ["━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"],
+    [""],
+    ["• Uma linha = um equipamento."],
+    ["• Tombamentos duplicados na planilha: a 2ª ocorrência é rejeitada (erro)."],
+    ["• Tombamentos que já existem no banco:"],
+    ["    - modo 'Ignorar' (padrão): o registro existente não é alterado."],
+    ["    - modo 'Atualizar': os dados da planilha sobrescrevem o registro existente."],
+    ["• Linhas vazias (sem tombamento ou nome) são ignoradas com erro."],
+    ["• A importação é feita em lotes (500 linhas) para melhor desempenho."],
+    ["• Atualizações geram entrada no histórico do equipamento."],
+    [""],
+    ["━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"],
+    ["COLUNAS RECONHECIDAS AUTOMATICAMENTE"],
+    ["━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"],
+    [""],
+    ["Se sua planilha usar cabeçalhos diferentes, o sistema tenta reconhecer por sinônimos:"],
+    [""],
+    ["• Tombamento   ← aceita 'tomb', 'patrim' ou 'codigo'"],
+    ["• Nome         ← aceita 'nome', 'item' ou 'tipo'"],
+    ["• Descrição    ← aceita 'desc'"],
+    ["• Estado       ← aceita 'estado', 'conserv' ou 'situac'"],
+    ["• Setor        ← aceita 'setor', 'lotac' ou 'local'"],
+    ["• Responsável  ← aceita 'usuar' ou 'respons'"],
+    [""],
+    ["Dica: se o mapeamento automático não reconhecer sua planilha, você pode ajustar cada coluna manualmente na tela de importação."],
+  ];
+  const wsInstr = XLSX.utils.aoa_to_sheet(instructions);
+  wsInstr["!cols"] = [{ wch: 110 }];
+  XLSX.utils.book_append_sheet(wb, wsInstr, "Instruções");
+
+  XLSX.writeFile(wb, "modelo-importacao-equipamentos.xlsx", { bookType: "xlsx" });
+}
 
 function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [rows, setRows] = useState<Record<string, unknown>[]>([]);
   const [cols, setCols] = useState<string[]>([]);
-  const [map, setMap] = useState<Record<Campo, string>>({ tombamento: "", nome: "", descricao: "", usuario: "", setor: "" });
+  // 🔧 estado incluído no estado inicial
+  const [map, setMap] = useState<Record<Campo, string>>({ tombamento: "", nome: "", descricao: "", estado: "", usuario: "", setor: "" });
   const [dup, setDup] = useState<"ignorar" | "atualizar">("ignorar");
   const [busy, setBusy] = useState(false);
   const [prog, setProg] = useState(0);
   const [report, setReport] = useState<{ importados: number; atualizados: number; ignorados: number; erros: string[] } | null>(null);
 
-  function reset() { setRows([]); setCols([]); setReport(null); setMap({ tombamento: "", nome: "", descricao: "", usuario: "", setor: "" }); }
+  function reset() {
+    setRows([]); setCols([]); setReport(null);
+    setMap({ tombamento: "", nome: "", descricao: "", estado: "", usuario: "", setor: "" });
+  }
 
   async function onFile(f: File) {
     try {
@@ -274,7 +366,15 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void })
       const c = Object.keys(data[0]!);
       setRows(data); setCols(c); setReport(null);
       const guess = (keys: string[]) => c.find((x) => keys.some((k) => x.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(k))) ?? "";
-      setMap({ tombamento: guess(["tomb", "patrim", "codigo"]), nome: guess(["nome", "item", "tipo"]), descricao: guess(["desc"]), usuario: guess(["usuar", "respons"]), setor: guess(["setor", "lotac", "local"]) });
+      // 🔧 estado incluído no auto-mapeamento
+      setMap({
+        tombamento: guess(["tomb", "patrim", "codigo"]),
+        nome: guess(["nome", "item", "tipo"]),
+        descricao: guess(["desc"]),
+        estado: guess(["estado", "conserv", "situac"]),
+        usuario: guess(["usuar", "respons"]),
+        setor: guess(["setor", "lotac", "local"]),
+      });
     } catch (e: any) { toast.error("Não foi possível ler o arquivo: " + e.message); }
   }
 
@@ -304,16 +404,33 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void })
         }
       }
       
-      const novos: any[] = []; const seen = new Set<string>();
+      const novos: any[] = []; 
+      const seen = new Set<string>();
+      // 🔧 Array para coletar ids atualizados e gravar histórico em lote depois
+      const updatedIds: string[] = [];
+      
       for (const [i, row] of rows.entries()) {
         if (i % 25 === 0) await new Promise((res) => setTimeout(res, 0));
         const tomb = get(row, "tombamento"); const nome = get(row, "nome");
-        if (!tomb || !nome) { r.erros.push(`Linha ${i + 2}: tombamento ou nome vazio`); tick(); continue; }
-        if (seen.has(tomb)) { r.erros.push(`Linha ${i + 2}: tombamento ${tomb} repetido na planilha`); tick(); continue; }
+        if (!tomb || !nome) { r.erros.push(`Linha ${i + 2}: tombamento ou nome vazio (linha ignorada)`); tick(); continue; }
+        if (seen.has(tomb)) { r.erros.push(`Linha ${i + 2}: tombamento ${tomb} repetido na planilha (linha ignorada)`); tick(); continue; }
         seen.add(tomb);
         
+        // 🔧 Validação do estado
+        const estadoRaw = get(row, "estado");
+        let estadoFinal = "Bom";
+        if (estadoRaw) {
+          const normalized = normalizeEstado(estadoRaw);
+          if (normalized) {
+            estadoFinal = normalized;
+          } else {
+            r.erros.push(`Linha ${i + 2}: estado "${estadoRaw}" não reconhecido (usando "Bom"). Aceitos: ${ESTADOS.join(", ")}`);
+          }
+        }
+        
         const setorNome = get(row, "setor");
-        const setorId = setorNome ? sMap.get(setorNome.toLowerCase()) ?? null : null;
+        // 🔧 Trim no lookup do setor
+        const setorId = setorNome ? sMap.get(setorNome.trim().toLowerCase()) ?? null : null;
         
         let usuarioFinal = get(row, "usuario") || null;
         if (setorId) {
@@ -325,6 +442,7 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void })
           tombamento: tomb, 
           nome, 
           descricao: get(row, "descricao") || null, 
+          estado: estadoFinal,
           usuario: usuarioFinal, 
           setor_id: setorId 
         };
@@ -332,11 +450,36 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void })
         const ex = existing.get(tomb);
         if (ex) {
           if (dup === "ignorar") { r.ignorados++; tick(); continue; }
+          // 🔧 Só atualiza se houver mudança real
+          const hasChanges =
+            ex.nome !== payload.nome ||
+            (ex.descricao || null) !== payload.descricao ||
+            ex.estado !== payload.estado ||
+            (ex.usuario || null) !== payload.usuario ||
+            (ex.setor_id || null) !== payload.setor_id;
+          if (!hasChanges) { r.ignorados++; tick(); continue; }
           const { error } = await db.from("equipamentos").update({ ...payload, updated_at: new Date().toISOString() }).eq("id", ex.id);
-          if (error) r.erros.push(`${tomb}: ${error.message}`); else r.atualizados++;
+          if (error) r.erros.push(`${tomb}: ${error.message}`); 
+          else { r.atualizados++; updatedIds.push(ex.id); }
           tick();
         } else novos.push(payload);
       }
+      
+      // 🔧 Histórico das atualizações (em lote)
+      if (updatedIds.length) {
+        const { data: u } = await (await import("@/integrations/supabase/client")).supabase.auth.getUser();
+        const email = u.user?.email ?? null;
+        for (let i = 0; i < updatedIds.length; i += 500) {
+          const lote = updatedIds.slice(i, i + 500);
+          await db.from("historico").insert(lote.map((id) => ({
+            equipamento_id: id,
+            acao: "Atualização via planilha",
+            detalhes: "Dados atualizados na importação",
+            usuario_email: email,
+          })));
+        }
+      }
+      
       for (let i = 0; i < novos.length; i += 500) {
         const lote = novos.slice(i, i + 500);
         const { data, error } = await db.from("equipamentos").insert(lote).select("id");
@@ -364,14 +507,25 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void })
               <div className="rounded-xl bg-muted p-3"><div className="text-2xl font-semibold">{report.ignorados}</div><div className="text-xs">Ignorados</div></div>
             </div>
             {report.erros.length > 0 && <div className="max-h-48 overflow-y-auto rounded-xl bg-destructive/10 p-3 text-xs text-destructive">
-              <div className="mb-1 font-semibold">{report.erros.length} erro(s)</div>{report.erros.map((e, i) => <div key={i}>{e}</div>)}</div>}
+              <div className="mb-1 font-semibold">{report.erros.length} aviso(s)/erro(s)</div>
+              {report.erros.map((e, i) => <div key={i}>{e}</div>)}</div>}
             <DialogFooter><Button onClick={reset} variant="outline">Importar outra</Button></DialogFooter>
           </div>
         ) : !rows.length ? (
-          <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed p-10 text-center text-sm text-muted-foreground hover:bg-muted/50">
-            <Upload /> Selecione um arquivo .xlsx ou .csv
-            <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
-          </label>
+          // 🔧 Tela inicial: upload + botão de baixar modelo
+          <div className="space-y-4">
+            <label className="flex cursor-pointer flex-col items-center gap-2 rounded-xl border-2 border-dashed p-10 text-center text-sm text-muted-foreground hover:bg-muted/50">
+              <Upload /> Selecione um arquivo .xlsx ou .csv
+              <input type="file" accept=".xlsx,.xls,.csv" className="hidden" onChange={(e) => e.target.files?.[0] && onFile(e.target.files[0])} />
+            </label>
+            <div className="flex flex-col items-center gap-2 rounded-xl border bg-muted/30 p-4 text-center">
+              <p className="text-xs text-muted-foreground">Ainda não tem uma planilha pronta? Baixe o modelo com as colunas e regras já configuradas:</p>
+              <Button type="button" variant="outline" size="sm" onClick={downloadTemplate}>
+                <Download className="mr-2 h-4 w-4" />
+                Baixar modelo (.xlsx)
+              </Button>
+            </div>
+          </div>
         ) : (
           <div className="space-y-4">
             <div className="grid gap-2 sm:grid-cols-3">
@@ -379,8 +533,21 @@ function ImportDialog({ open, onClose }: { open: boolean; onClose: () => void })
                 <div key={k} className="space-y-1"><Label>{l}</Label>
                   <Sel className="w-full" value={map[k]} onChange={(x) => setMap({ ...map, [k]: x })} options={[["", "— não importar —"], ...cols.map((c) => [c, c] as [string, string])]} /></div>
               ))}
-              <div className="space-y-1"><Label>Tombamentos já existentes</Label>
-                <Sel className="w-full" value={dup} onChange={(x) => setDup(x as any)} options={[["ignorar", "Ignorar"], ["atualizar", "Atualizar"]]} /></div>
+            </div>
+            {/* 🔧 Avisos de mapeamento obrigatório / estado ausente */}
+            {(!map.tombamento || !map.nome) && (
+              <p className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                ⚠️ Mapeie as colunas obrigatórias: <strong>Tombamento</strong> e <strong>Nome</strong>.
+              </p>
+            )}
+            {map.tombamento && map.nome && !map.estado && (
+              <p className="rounded-md bg-warning-soft px-3 py-2 text-xs text-warning-foreground">
+                ⚠️ Nenhuma coluna mapeada para <strong>Estado</strong>. Todos os equipamentos importados terão estado <strong>"Bom"</strong>.
+              </p>
+            )}
+            <div className="space-y-1">
+              <Label>Tombamentos já existentes</Label>
+              <Sel className="w-full sm:w-64" value={dup} onChange={(x) => setDup(x as any)} options={[["ignorar", "Ignorar (não alterar existentes)"], ["atualizar", "Atualizar (sobrescrever existentes)"]]} />
             </div>
             <div className="overflow-x-auto rounded-xl border">
               <table className="w-full text-xs"><thead className="bg-muted"><tr>{CAMPOS.map(([k, l]) => <th key={k} className="p-2 text-left">{l}</th>)}</tr></thead>
