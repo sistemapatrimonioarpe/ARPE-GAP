@@ -21,7 +21,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { EquipamentoDialog, HistoricoList } from "./equipamentos";
+import { EquipamentoDialog, Ficha, HistoricoList } from "./equipamentos";
 
 export const Route = createFileRoute("/_authenticated/inventario/$id")({
   head: () => ({ meta: [{ title: "Conferência de inventário" }, { name: "description", content: "Leitura de tombamentos e progresso do inventário do setor." }, { property: "og:title", content: "Conferência de inventário — Controle de Patrimônio" }, { property: "og:description", content: "Leitura de tombamentos e progresso do inventário do setor." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -69,6 +69,7 @@ function InventarioSetor() {
   const busy = useRef(false);
   const ultimaRef = useRef({ c: "", at: 0 });
   const [ultimo, setUltimo] = useState<{ bruto: string; metodo: Metodo; resultado: string; tom: "ok" | "warn" | "err" } | null>(null);
+  const [ficha, setFicha] = useState<Equipamento | null>(null);
 
   const d = q.data;
   const setor = d?.setores.find((s) => s.id === d.inv.setor_id);
@@ -80,10 +81,10 @@ function InventarioSetor() {
   const lista = (d?.equipamentos ?? []).filter((e) => filtro === "todos" || (filtro === "ok") === conferidos.has(e.id));
 
   useEffect(() => {
-    if (camera || novo || relatorio || confirmar || (scan && scan.kind !== "ok")) return;
-    const t = setInterval(() => { if (document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "SELECT") inputRef.current?.focus(); }, 800);
-    return () => clearInterval(t);
-  }, [camera, novo, relatorio, confirmar, scan]);
+  if (camera || novo || relatorio || confirmar || ficha || (scan && scan.kind !== "ok")) return;
+  const t = setInterval(() => { if (document.activeElement?.tagName !== "INPUT" && document.activeElement?.tagName !== "SELECT") inputRef.current?.focus(); }, 800);
+  return () => clearInterval(t);
+}, [camera, novo, relatorio, confirmar, ficha, scan]);
 
   async function conferir(e: Equipamento, transferido = false) {
     const { error } = await db.from("inventario_itens").upsert({ inventario_id: id, equipamento_id: e.id, transferido }, { onConflict: "inventario_id,equipamento_id" });
@@ -347,14 +348,26 @@ function InventarioSetor() {
       </div>
 
       <ul className="mt-3 divide-y overflow-hidden rounded-2xl border bg-card">
-        {lista.length === 0 && <li className="p-6 text-center text-sm text-muted-foreground">Nenhum item.</li>}
         {lista.map((e) => {
           const ok = conferidos.has(e.id);
           return (
-            <li key={e.id} id={`item-${e.id}`} className={`flex items-center gap-3 p-3 ${ok ? "bg-success-soft/60" : ""}`}>
+            <li
+              key={e.id}
+              id={`item-${e.id}`}
+              onClick={() => setFicha(e)}
+              className={`flex cursor-pointer items-center gap-3 p-3 transition-colors hover:bg-muted/50 ${ok ? "bg-success-soft/60" : ""}`}
+            >
               <div className={`grid h-8 w-8 shrink-0 place-items-center rounded-md border-2 ${ok ? "border-success bg-success text-success-foreground" : "border-pending"}`}>{ok && <Check size={18} strokeWidth={3} />}</div>
               <div className="min-w-0 flex-1"><div className="font-mono text-sm font-semibold">{e.tombamento}</div><div className="truncate text-sm text-muted-foreground">{e.descricao || e.nome}{e.usuario && ` · ${e.usuario}`}</div></div>
-              {!ok && !finalizado && <Button size="sm" variant="ghost" onClick={() => { ultimaRef.current = { c: "", at: 0 }; processarLeitura(e.tombamento, "Lista"); }}>Aprovar</Button>}
+              {!ok && !finalizado && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  onClick={(ev) => { ev.stopPropagation(); ultimaRef.current = { c: "", at: 0 }; processarLeitura(e.tombamento, "Lista"); }}
+                >
+                  Conferir
+                </Button>
+              )}
             </li>
           );
         })}
@@ -374,6 +387,13 @@ function InventarioSetor() {
         />
       )}
       <EquipamentoDialog value={novo} setores={d!.setores} onClose={() => { setNovo(null); setScan(null); }} />
+
+      {/* 🔧 Ficha de detalhe do equipamento aberta ao clicar na linha da lista */}
+      <Ficha
+        equip={ficha}
+        setor={ficha?.setor_id ? d!.setores.find((s) => s.id === ficha.setor_id) : undefined}
+        onClose={() => setFicha(null)}
+      />
 
       <Dialog open={relatorio} onOpenChange={setRelatorio}>
         <DialogContent className="w-[calc(100vw-2rem)] max-w-lg sm:w-full">

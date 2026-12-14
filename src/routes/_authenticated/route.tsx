@@ -37,7 +37,7 @@ const NAV = [
   { to: "/dashboard", label: "Painel", icon: BarChart3 },
   { to: "/mapa", label: "Mapa geral", icon: LayoutGrid },
   { to: "/inventario", label: "Inventário", icon: ClipboardCheck },
-  { to: "/equipamentos", label: "Equipamentos", icon: Package },
+  { to: "/equipamentos", label: "Bens", icon: Package },
   { to: "/setores", label: "Setores", icon: Building2 },
 ] as const;
 

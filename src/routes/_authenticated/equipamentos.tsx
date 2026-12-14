@@ -94,7 +94,7 @@ function Equipamentos() {
 
   return (
     <div>
-      <PageHeader title="Equipamentos" subtitle={q.data ? `${lista.length} de ${q.data.eq.length} tombamentos` : undefined} actions={
+      <PageHeader title="Bens" subtitle={q.data ? `${lista.length} de ${q.data.eq.length} tombamentos` : undefined} actions={
         <div className="flex flex-wrap items-center gap-2">
           <Button variant="outline" size="lg" onClick={() => setImportOpen(true)}><Upload />Importar</Button>
           <DropdownMenu>
