@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import * as XLSX from "xlsx";
 import { supabase } from "@/integrations/supabase/client";
 
-export type Setor = { id: string; nome: string; sigla: string | null; responsavel: string | null; created_at: string };
+export type Setor = { id: string; nome: string; sigla: string | null; responsavel: string | null; diretoria: string | null; created_at: string };
 export type Equipamento = {
   id: string; tombamento: string; nome: string; descricao: string | null; usuario: string | null;
   estado: string; setor_id: string | null; created_at: string; updated_at: string;
