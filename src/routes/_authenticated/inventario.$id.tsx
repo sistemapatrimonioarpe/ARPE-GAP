@@ -226,14 +226,17 @@ function InventarioSetor() {
     await q.refetch();
   }
 
-  function exportar(kind: "csv" | "xlsx") {
-    if (!d) return;
-    const transf = new Set(d.itens.filter((i) => i.transferido).map((i) => i.equipamento_id));
-    exportRows(d.equipamentos.map((e) => ({
-      Tombamento: e.tombamento, Nome: e.nome, Usuário: e.usuario ?? "",
-      Situação: conferidos.has(e.id) ? (transf.has(e.id) ? "Conferido (transferido)" : "Conferido") : "Faltante",
-    })), `inventario-${setor?.sigla || setor?.nome || id}`, kind);
-  }
+    function exportar(kind: "csv" | "xlsx") {
+      if (!d) return;
+      const transf = new Set(d.itens.filter((i) => i.transferido).map((i) => i.equipamento_id));
+      exportRows(d.equipamentos.map((e) => ({
+        Tombamento: e.tombamento,
+        Descrição: e.descricao ?? "",
+        Estado: e.estado,
+        Usuário: e.usuario ?? "",
+        Situação: conferidos.has(e.id) ? (transf.has(e.id) ? "Conferido (transferido)" : "Conferido") : "Faltante",
+      })), `inventario-${setor?.sigla || setor?.nome || id}`, kind);
+    }
 
   if ((!q.data && !q.error)) return <Loading />;
   if (q.error) return <ErrorBox error={q.error} />;
