@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowLeft, Pencil, Play, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
@@ -10,9 +10,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Empty, ErrorBox, Loading, PageHeader } from "@/components/ui-kit";
-import { EquipamentoDialog, Ficha } from "@/routes/_authenticated/equipamentos";
+import { PaginationControls } from "@/components/ui/pagination-controls";
+import { EquipamentoDialog, Ficha } from "./equipamentos";
 
 type SetorSearch = { busca?: string; tipo?: string; estado?: string };
+
+const ITEMS_PER_PAGE = 20;
 
 const setorQuery = (id: string) => queryOptions({
   queryKey: ["setor-detail", id],
@@ -21,7 +24,7 @@ const setorQuery = (id: string) => queryOptions({
       db.from("setores").select("*").eq("id", id).maybeSingle(),
       fetchAll<Equipamento>("equipamentos", "tombamento"),
       fetchAll<Inventario>("inventarios", "iniciado_em", false),
-      fetchAll<Setor>("setores", "nome"), // 🔧 Buscando todos os setores para o modal
+      fetchAll<Setor>("setores", "nome"),
     ]);
     if (s.error) throw s.error;
     return { setor: s.data as Setor | null, equipamentos: equipamentos.filter((e) => e.setor_id === id), inv, todosSetores };
@@ -60,9 +63,13 @@ function SetorDetail() {
   const [busy, setBusy] = useState(false);
   const [edit, setEdit] = useState<Partial<Equipamento> | null>(null);
   const [ficha, setFicha] = useState<Equipamento | null>(null);
+  const [page, setPage] = useState(1); // 🔧 Estado da página
 
   useRealtime(["setores", "equipamentos", "inventarios"], [["setor-detail", id]]);
   const q = useSuspenseQuery(setorQuery(id));
+
+  // 🔧 Reseta a página quando qualquer filtro muda (busca, tipo ou estado)
+  useEffect(() => { setPage(1); }, [busca, tipo, estado]);
 
   async function iniciar() {
     if (busy) return;
@@ -94,6 +101,15 @@ function SetorDetail() {
   const tipos = [...new Set(equipamentos.map((e) => e.nome))].filter(Boolean).sort();
   const aberto = inv.some((i) => i.setor_id === id && !i.finalizado_em);
 
+  // 🔧 Paginação
+  const totalPages = Math.ceil(lista.length / ITEMS_PER_PAGE);
+  const paginatedLista = lista.slice((page - 1) * ITEMS_PER_PAGE, page * ITEMS_PER_PAGE);
+
+  const handlePageChange = (newPage: number) => {
+    setPage(newPage);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   return (
     <div>
       <Button asChild variant="ghost" className="mb-4"><Link to="/setores"><ArrowLeft />Setores</Link></Button>
@@ -122,42 +138,44 @@ function SetorDetail() {
       <p className="mb-3 text-sm text-muted-foreground">{lista.length} de {equipamentos.length} equipamentos</p>
       
       {lista.length === 0 ? <Empty>Nenhum equipamento encontrado.</Empty> : (
-        // 🔧 Tabela responsiva: flex no mobile, table-row no desktop (igual equipamentos.tsx)
-        <div className="overflow-x-auto rounded-2xl border bg-card">
-          <table className="w-full text-sm md:min-w-[720px]">
-            <thead className="hidden bg-muted text-left text-xs uppercase text-muted-foreground md:table-header-group">
-              <tr>
-                <th className="p-3">Tombamento</th>
-                <th className="p-3">Descrição</th>
-                <th className="p-3">Setor</th>
-                <th className="p-3">Responsável</th>
-                <th className="p-3">Estado</th>
-                <th className="p-3" />
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {lista.map((e) => (
-                <tr key={e.id} onClick={() => setFicha(e)} className="flex cursor-pointer flex-wrap items-center gap-x-3 p-3 hover:bg-muted/50 md:table-row md:p-0">
-                  <td className="font-mono font-semibold md:p-3">{e.tombamento}</td>
-                  <td className="w-full md:w-auto md:min-w-0 md:p-3"><span className="block truncate md:max-w-xs lg:max-w-sm">{e.descricao || "—"}</span></td>
-                  <td className="text-muted-foreground md:p-3">{setor.sigla || setor.nome}</td>
-                  <td className="text-muted-foreground md:p-3"><span className="block truncate md:max-w-[14ch]">{e.usuario || "—"}</span></td>
-                  <td className="md:p-3"><span className="rounded-md bg-accent px-2 py-0.5 text-xs">{e.estado}</span></td>
-                  <td className="ml-auto md:p-3" onClick={(ev) => ev.stopPropagation()}>
-                    {/* 🔧 Botões de Editar e Excluir */}
-                    <div className="flex shrink-0 justify-end gap-1">
-                      <Button size="icon" variant="ghost" onClick={() => setEdit(e)} aria-label="Editar"><Pencil /></Button>
-                      <Button size="icon" variant="ghost" className="text-destructive" onClick={() => remove(e)} aria-label="Excluir"><Trash2 /></Button>
-                    </div>
-                  </td>
+        <>
+          <div className="overflow-x-auto rounded-2xl border bg-card">
+            <table className="w-full text-sm md:min-w-[720px]">
+              <thead className="hidden bg-muted text-left text-xs uppercase text-muted-foreground md:table-header-group">
+                <tr>
+                  <th className="p-3">Tombamento</th>
+                  <th className="p-3">Descrição</th>
+                  <th className="p-3">Setor</th>
+                  <th className="p-3">Responsável</th>
+                  <th className="p-3">Estado</th>
+                  <th className="p-3" />
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody className="divide-y">
+                {/* 🔧 Trocado lista.map por paginatedLista.map */}
+                {paginatedLista.map((e) => (
+                  <tr key={e.id} onClick={() => setFicha(e)} className="flex cursor-pointer flex-wrap items-center gap-x-3 p-3 hover:bg-muted/50 md:table-row md:p-0">
+                    <td className="font-mono font-semibold md:p-3">{e.tombamento}</td>
+                    <td className="w-full md:w-auto md:min-w-0 md:p-3"><span className="block truncate md:max-w-xs lg:max-w-sm">{e.descricao || "—"}</span></td>
+                    <td className="text-muted-foreground md:p-3">{setor.sigla || setor.nome}</td>
+                    <td className="text-muted-foreground md:p-3"><span className="block truncate md:max-w-[14ch]">{e.usuario || "—"}</span></td>
+                    <td className="md:p-3"><span className="rounded-md bg-accent px-2 py-0.5 text-xs">{e.estado}</span></td>
+                    <td className="ml-auto md:p-3" onClick={(ev) => ev.stopPropagation()}>
+                      <div className="flex shrink-0 justify-end gap-1">
+                        <Button size="icon" variant="ghost" onClick={() => setEdit(e)} aria-label="Editar"><Pencil /></Button>
+                        <Button size="icon" variant="ghost" className="text-destructive" onClick={() => remove(e)} aria-label="Excluir"><Trash2 /></Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {/* 🔧 Controles de Paginação */}
+          <PaginationControls page={page} totalPages={totalPages} onPageChange={handlePageChange} />
+        </>
       )}
 
-      {/* 🔧 Modais renderizados no final da página */}
       <EquipamentoDialog 
         value={edit} 
         setores={todosSetores} 
