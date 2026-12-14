@@ -100,14 +100,21 @@ export function MovementCard({ equipamentos, setores, inventarios }: { equipamen
             </AreaChart>
           </ResponsiveContainer>
         </div>
-        <div className="min-w-0"><h3 className="mb-3 text-xs font-semibold uppercase text-muted-foreground">Últimas movimentações</h3><ul className="divide-y">{summary.selected.slice(0, 8).map((m) => {
-          const eq = m.equipamentoId ? eqMap.get(m.equipamentoId) : undefined;
-          const Icon = m.kind === "conferido" ? CheckCircle2 : ArrowRightLeft;
-          return <li key={m.id} className={fresh.has(m.id) ? "movement-new" : ""}><Button variant="ghost" disabled={!eq} onClick={() => { if (eq) setFicha(eq); }} className="h-auto w-full items-start justify-start gap-3 whitespace-normal px-2 py-3 text-left">
-            <Icon size={18} className={`mt-0.5 shrink-0 ${m.kind === "conferido" ? "text-success" : "text-movement-transfer"}`} />
-            <div className="min-w-0 flex-1"><p className="break-words text-sm font-semibold">{eq ? `${eq.tombamento} · ${eq.nome}` : "Equipamento não disponível"}</p><p className="text-xs text-muted-foreground">{m.kind === "conferido" ? "Conferência" : "Transferência"} · {m.setor}</p><p className="break-words text-xs text-muted-foreground">{m.usuario ? m.usuario.replace(/@arpe\.local$/, "") : "Usuário não registrado"}</p><time dateTime={m.at} className="text-xs text-muted-foreground">{formatDistanceToNow(new Date(m.at), { addSuffix: true, locale: ptBR })}</time></div>
-          </Button></li>;
-        })}</ul></div>
+
+        {/* 🔧 Coluna da direita com altura fixa (300px = altura do gráfico) e lista com scroll interno */}
+        <div className="flex min-w-0 h-[300px] flex-col">
+          <h3 className="mb-3 shrink-0 text-xs font-semibold uppercase text-muted-foreground">Últimas movimentações</h3>
+          <ul className="min-h-0 flex-1 divide-y overflow-y-auto overscroll-contain pr-1 [scrollbar-width:thin] [scrollbar-gutter:stable]">
+            {summary.selected.slice(0, 30).map((m) => {
+              const eq = m.equipamentoId ? eqMap.get(m.equipamentoId) : undefined;
+              const Icon = m.kind === "conferido" ? CheckCircle2 : ArrowRightLeft;
+              return <li key={m.id} className={fresh.has(m.id) ? "movement-new" : ""}><Button variant="ghost" disabled={!eq} onClick={() => { if (eq) setFicha(eq); }} className="h-auto w-full items-start justify-start gap-3 whitespace-normal px-2 py-3 text-left">
+                <Icon size={18} className={`mt-0.5 shrink-0 ${m.kind === "conferido" ? "text-success" : "text-movement-transfer"}`} />
+                <div className="min-w-0 flex-1"><p className="break-words text-sm font-semibold">{eq ? `${eq.tombamento} · ${eq.nome}` : "Equipamento não disponível"}</p><p className="text-xs text-muted-foreground">{m.kind === "conferido" ? "Conferência" : "Transferência"} · {m.setor}</p><p className="break-words text-xs text-muted-foreground">{m.usuario ? m.usuario.replace(/@arpe\.local$/, "") : "Usuário não registrado"}</p><time dateTime={m.at} className="text-xs text-muted-foreground">{formatDistanceToNow(new Date(m.at), { addSuffix: true, locale: ptBR })}</time></div>
+              </Button></li>;
+            })}
+          </ul>
+        </div>
       </div>}
     </>}
     <Ficha equip={ficha} setor={setores.find((s) => s.id === ficha?.setor_id)} onClose={() => setFicha(null)} />
