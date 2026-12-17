@@ -1,0 +1,1 @@
+export const loginToEmail = (login: string) => `${login.trim().toLowerCase()}@arpe.local`;

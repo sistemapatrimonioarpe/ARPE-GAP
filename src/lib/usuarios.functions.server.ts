@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
-export const loginToEmail = (login: string) => `${login.trim().toLowerCase()}@arpe.local`;
+import { loginToEmail } from "./login-email";
 
 const loginSchema = z.string().trim().min(2).max(40).regex(/^[a-zA-Z0-9._-]+$/, "Use apenas letras, números, ponto, hífen ou sublinhado");
 const senhaSchema = z.string().min(6, "A senha precisa de ao menos 6 caracteres").max(72);

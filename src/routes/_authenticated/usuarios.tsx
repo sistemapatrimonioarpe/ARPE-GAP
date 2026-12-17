@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useState, useMemo } from "react";
 import { toast } from "sonner";
 import { KeyRound, Pencil, Plus } from "lucide-react";
-import { criarUsuario, editarUsuario, listarUsuarios, resetarSenha } from "@/lib/usuarios.functions";
+import { criarUsuario, editarUsuario, listarUsuarios, resetarSenha } from "@/lib/usuarios.functions.server";
 import { ErrorBox, Loading } from "@/components/ui-kit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

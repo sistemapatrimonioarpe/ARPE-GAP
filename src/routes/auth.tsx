@@ -1,5 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 import { Loader2 } from "lucide-react";
 import { BrandMark, TricolorStripe } from "@/components/BrandMark";
@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { criarPrimeiroAdmin, existeAdmin, loginToEmail } from "@/lib/usuarios.functions";
+import { loginToEmail } from "@/lib/login-email"; // 🔧 módulo puro
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -26,21 +26,13 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const navigate = useNavigate();
   const [usuario, setUsuario] = useState("");
-  const [nome, setNome] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [setup, setSetup] = useState(false);
-
-  useEffect(() => { existeAdmin().then((r) => setSetup(!r.existe)).catch(() => {}); }, []);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setLoading(true);
     try {
-      if (setup) {
-        await criarPrimeiroAdmin({ data: { login: usuario, nome, senha: password } });
-        toast.success("Administrador criado");
-      }
       const { data, error } = await supabase.auth.signInWithPassword({ email: loginToEmail(usuario), password });
       if (error) throw error;
       let pr = await supabase.from("perfis").select("ativo").eq("id", data.user.id).maybeSingle();
@@ -68,17 +60,19 @@ function AuthPage() {
           <div>
             <h1 className="text-xl">Controle de Patrimônio</h1>
             <TricolorStripe className="mt-1 w-24" />
-            <p className="text-sm text-muted-foreground">{setup ? "Primeiro acesso: crie o administrador" : "Entre com seu usuário"}</p>
+            <p className="text-sm text-muted-foreground">Entre com seu usuário</p>
           </div>
         </div>
-        <div className="space-y-2"><Label htmlFor="usuario">Usuário</Label>
-          <Input id="usuario" required autoComplete="username" autoCapitalize="none" value={usuario} onChange={(e) => setUsuario(e.target.value)} className="h-12" /></div>
-        {setup && <div className="space-y-2"><Label htmlFor="nome">Nome</Label>
-          <Input id="nome" required value={nome} onChange={(e) => setNome(e.target.value)} className="h-12" /></div>}
-        <div className="space-y-2"><Label htmlFor="pw">Senha</Label>
-          <Input id="pw" type="password" required minLength={6} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12" /></div>
+        <div className="space-y-2">
+          <Label htmlFor="usuario">Usuário</Label>
+          <Input id="usuario" required autoComplete="username" autoCapitalize="none" value={usuario} onChange={(e) => setUsuario(e.target.value)} className="h-12" />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="pw">Senha</Label>
+          <Input id="pw" type="password" required minLength={6} autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="h-12" />
+        </div>
         <Button type="submit" className="h-12 w-full text-base" disabled={loading}>
-          {loading && <Loader2 className="animate-spin" />}{setup ? "Criar e entrar" : "Entrar"}
+          {loading && <Loader2 className="animate-spin" />}Entrar
         </Button>
       </form>
     </div>
