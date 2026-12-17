@@ -45,7 +45,7 @@ describe("Movimentação", () => {
     expect(buildMovements(itens, [], [], [], [])[0]?.usuario).toBeNull();
   });
   it("usa a data real do histórico para transferências e identifica o destino", () => {
-    const m = buildMovements([], [{ id: "h1", equipamento_id: "e1", acao: "Transferência", created_at: now.toISOString(), detalhes: "De GAP para DAF", usuario_email: null }], [], [], [{ id: "s1", nome: "DAF", sigla: "DAF", responsavel: null, created_at: now.toISOString() }]);
+    const m = buildMovements([], [{ id: "h1", equipamento_id: "e1", acao: "Transferência", created_at: now.toISOString(), detalhes: "De GAP para DAF", usuario_email: null }], [], [], [{ id: "s1", nome: "DAF", sigla: "DAF", responsavel: null, diretoria: null, created_at: now.toISOString() }]);
     expect(m[0]).toMatchObject({ kind: "transferencia", at: now.toISOString(), setorId: "s1" });
   });
   it("ordena a lista recente e retorna vazio quando o período não tem movimentações", () => {

@@ -1,5 +1,5 @@
-export function BrandMark({ size = 40 }: { size?: number }) {
-  return <img src="/favicon.svg" width={size} height={size} alt="CTI · ARPE" className="shrink-0" />;
+export function BrandMark({ size = 40, className = "" }: { size?: number; className?: string }) {
+  return <img src="/favicon.svg" width={size} height={size} alt="CTI · ARPE" className={`shrink-0 ${className}`} />;
 }
 
 export function TricolorStripe({ className = "" }: { className?: string }) {

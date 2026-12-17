@@ -26,7 +26,7 @@ const at = new Date().toISOString();
 const eq: Equipamento = { id: "equip-1", tombamento: "PC-1", nome: "Computador", descricao: "Desktop", usuario: "Ana", setor_id: "s1", estado: "Bom", created_at: at, updated_at: at };
 function mount() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}><MovementCard equipamentos={[eq]} setores={[{ id: "s1", nome: "DAF", sigla: "DAF", responsavel: null, created_at: at }]} inventarios={[{ id: "inv1", setor_id: "s1", iniciado_em: at, finalizado_em: null, criado_por: null }]} /></QueryClientProvider>);
+  render(<QueryClientProvider client={client}><MovementCard equipamentos={[eq]} setores={[{ id: "s1", nome: "DAF", sigla: "DAF", responsavel: null, diretoria: null, created_at: at }]} inventarios={[{ id: "inv1", setor_id: "s1", iniciado_em: at, finalizado_em: null, criado_por: null }]} /></QueryClientProvider>);
   return client;
 }
 afterEach(() => { cleanup(); state.itens = []; state.historico = []; state.callbacks = []; state.fail = false; });

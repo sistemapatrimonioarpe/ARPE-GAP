@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { filterSectorEquipment, sectorChartData } from "@/lib/setores";
 import type { Equipamento, Setor } from "@/lib/patrimonio";
 
-const setores: Setor[] = Array.from({ length: 15 }, (_, i) => ({ id: `s${i}`, nome: `Setor completo ${i}`, sigla: i === 0 ? "DAF" : null, responsavel: null, created_at: "2026-12-09" }));
+const setores: Setor[] = Array.from({ length: 15 }, (_, i) => ({ id: `s${i}`, nome: `Setor completo ${i}`, sigla: i === 0 ? "DAF" : null, responsavel: null, diretoria: null, created_at: "2026-12-09" }));
 const equipamento = (id: string, setor: string, estado = "Bom"): Equipamento => ({ id, setor_id: setor, estado, nome: "Computador", descricao: "Desktop", usuario: "Ana", tombamento: id, created_at: "2026-12-09", updated_at: "2026-12-09" });
 
 describe("Dados por setor", () => {
